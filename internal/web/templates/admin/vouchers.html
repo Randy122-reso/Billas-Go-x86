@@ -1,4 +1,5 @@
 {{define "page"}}
+{{$csrf := .CSRF}}
 <h1>Voucher</h1>
 <p>
   <a href="/admin/vouchers?source=hotspot">hotspot</a> ·
@@ -8,7 +9,7 @@
 </p>
 <div class="card">
 <form method="post" action="/admin/vouchers">
-  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="_csrf" value="{{$csrf}}">
   <input type="hidden" name="action" value="create_manual">
   <div class="row">
     <div class="field"><label>Durasi hari</label><input name="duration_days" value="1" inputmode="numeric"></div>
@@ -28,7 +29,7 @@
   <td>
     {{if not .RevokedAt}}
     <form method="post" action="/admin/vouchers/{{.ID}}/revoke" class="inline">
-      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="_csrf" value="{{$csrf}}">
       <button class="btn danger" type="submit">Revoke</button>
     </form>
     {{end}}

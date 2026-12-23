@@ -1,4 +1,5 @@
 {{define "page"}}
+{{$csrf := .CSRF}}
 <h1>Paket</h1>
 <div class="card">
 <form method="post" action="/admin/packages">
@@ -30,7 +31,7 @@
   <td>
     <a class="btn" href="/admin/burst?package_id={{.ID}}">Hitung burst</a>
     <form method="post" action="/admin/packages" class="inline">
-      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="_csrf" value="{{$csrf}}">
       <input type="hidden" name="action" value="deactivate">
       <input type="hidden" name="id" value="{{.ID}}">
       <button class="btn danger" type="submit">Deactivate</button>

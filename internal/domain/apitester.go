@@ -117,7 +117,9 @@ func (s *APITesterService) Send(ctx context.Context, adminID int64, req SendRequ
 	}
 	httpResp, err := client.Do(httpReq)
 	if err != nil {
-		s.recordRun(ctx, adminID, req, nil, req.Body, err.Error())
+		// Jalur error juga wajib menyimpan run ter-mask (§4.7): body dan
+		// header tidak pernah tersimpan mentah, apa pun hasil request.
+		s.recordRun(ctx, adminID, req, nil, s.maskFor(req.Provider, req.Body, httpReq.Header), err.Error())
 		return "", err.Error(), err
 	}
 	defer httpResp.Body.Close()
@@ -179,6 +181,16 @@ func maskKeys(m map[string]any, sensitive map[string]bool) {
 	for k, v := range m {
 		if sensitive[strings.ToLower(k)] {
 			m[k] = "<masked>"
+			continue
+		}
+		// Secret bisa berada di dalam array of object (respons provider
+		// sering bersarang begitu) — telusuri juga (§4.7).
+		if arr, ok := v.([]any); ok {
+			for _, item := range arr {
+				if sub, ok := item.(map[string]any); ok {
+					maskKeys(sub, sensitive)
+				}
+			}
 			continue
 		}
 		if sub, ok := v.(map[string]any); ok {

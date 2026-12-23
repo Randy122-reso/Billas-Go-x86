@@ -6,6 +6,7 @@ package web
 import (
 	"embed"
 	"html/template"
+	"log/slog"
 	"net/http"
 	"net/url"
 
@@ -22,9 +23,46 @@ var staticFS embed.FS
 // StaticFS dipakai handler static httpapi.
 var StaticFS = staticFS
 
+// MenuFlags — status fitur flag-gated untuk menu admin (§15.1): Simulator,
+// API Tester, dan BurstCalc disembunyikan dari menu saat flag OFF.
+// Menyembunyikan menu bukan pengganti guard route 403 (guard tetap middleware).
+type MenuFlags struct {
+	Simulator bool
+	APITester bool
+	BurstCalc bool
+}
+
+// MenuFlagsFunc membaca status flag per render; dipasang httpapi dari resolver
+// settings/env lewat SetMenuFlags supaya toggle settings langsung tercermin.
+type MenuFlagsFunc func() MenuFlags
+
 // Render engine template dengan FuncMap §15.1.
 type Render struct {
-	tmpl map[string]*template.Template
+	tmpl      map[string]*template.Template
+	menuFlags MenuFlagsFunc
+}
+
+// SetMenuFlags memasang penyedia flag menu admin (dipanggil NewServer).
+func (r *Render) SetMenuFlags(f MenuFlagsFunc) { r.menuFlags = f }
+
+// funcMap wajib §15.1: rupiah, tanggal, tanggalWaktu, csrfField, selected,
+// checked, poster.
+func funcMap() template.FuncMap {
+	return template.FuncMap{
+		"rupiah":       qris.FormatRupiah,
+		"tanggal":      support.TanggalIndo,
+		"tanggalWaktu": support.TanggalWaktuIndo,
+		"csrfField": func(v string) template.HTML {
+			// Satu-satunya template.HTML di paket web (§15.1): potongan field
+			// CSRF dibangun server; nilai token di-escape atribut supaya
+			// nilai cookie tidak bisa keluar dari atribut value.
+			return template.HTML(`<input type="hidden" name="_csrf" value="` + template.HTMLEscapeString(v) + `">`)
+		},
+		"selected":      func(a, b any) bool { return a == b },
+		"checked":       func(b bool) bool { return b },
+		"poster":        func(p any) bool { return p != nil },
+		"rnetInstruksi": func() string { return qris.PosterInstruction },
+	}
 }
 
 // New mem-parse semua template; partial dipakai bersama.
@@ -42,18 +80,7 @@ func New() (*Render, error) {
 		"admin/settings.html", "admin/burst.html", "admin/simulator.html",
 		"admin/api_tester.html",
 	}
-	funcs := template.FuncMap{
-		"rupiah":       qris.FormatRupiah,
-		"tanggal":      support.TanggalIndo,
-		"tanggalWaktu": support.TanggalWaktuIndo,
-		"csrfField": func(v string) template.HTML {
-			return template.HTML(`<input type="hidden" name="_csrf" value="` + v + `">`)
-		},
-		"selected":      func(a, b any) bool { return a == b },
-		"checked":       func(b bool) bool { return b },
-		"poster":        func(p any) bool { return p != nil },
-		"rnetInstruksi": func() string { return qris.PosterInstruction },
-	}
+	funcs := funcMap()
 	for _, page := range pages {
 		t, err := template.New("layout").Funcs(funcs).
 			ParseFS(templateFS, "templates/layout.html", "templates/partials/*.html", "templates/"+page)
@@ -92,10 +119,22 @@ func (r *Render) Page(w http.ResponseWriter, req *http.Request, status int, name
 	if _, present := data["IsAdmin"]; !present {
 		data["IsAdmin"] = len(req.URL.Path) >= 6 && req.URL.Path[:6] == "/admin"
 	}
+	// Menu admin: flag fitur diinjeksi per render (§15.1) — tanpa penyedia
+	// flag, link Simulator/API Tester/BurstCalc tersembunyi (fail-safe OFF).
+	if _, present := data["MenuFlags"]; !present {
+		if r.menuFlags != nil {
+			data["MenuFlags"] = r.menuFlags()
+		} else {
+			data["MenuFlags"] = MenuFlags{}
+		}
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	if err := t.ExecuteTemplate(w, "layout", data); err != nil {
-		_ = err // header sudah terkirim
+		// Header sudah terkirim sehingga body tidak bisa diganti halaman error;
+		// kegagalan render tetap dicatat, tidak ditelan senyap supaya halaman
+		// rusak kelihatan di log saat diagnosis.
+		slog.Error("render template gagal", "page", name, "err", err)
 	}
 }
 

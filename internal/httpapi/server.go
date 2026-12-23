@@ -67,7 +67,7 @@ type Deps struct {
 
 // NewServer membangun server dengan semua dependensi.
 func NewServer(d Deps) *Server {
-	return &Server{
+	s := &Server{
 		cfg: d.Cfg, resolver: d.Resolver, db: d.DB, sessions: d.Sessions, render: d.Render,
 		encKeyRef: d.EncKey,
 		invoices:  d.Invoices, vouchers: d.Vouchers, orders: d.Orders, payments: d.Payments,
@@ -76,6 +76,19 @@ func NewServer(d Deps) *Server {
 		backup: d.Backup, qrisFixed: d.QrisFixed, simulator: d.Simulator, apitester: d.APITester,
 		tunnel: support.TunnelSumber{CloudflaredCIDRs: []string{"172.29.18.3/32"}, TailscaleCIDRs: []string{"172.29.18.4/32", "100.64.0.0/10"}},
 	}
+	// Menu admin menyembunyikan Simulator/API Tester/BurstCalc saat flag OFF
+	// (§15.1) — flag dibaca resolver settings/env per request supaya toggle
+	// dari Admin Pengaturan langsung tercermin tanpa restart.
+	if s.render != nil && d.Resolver != nil {
+		s.render.SetMenuFlags(func() web.MenuFlags {
+			return web.MenuFlags{
+				Simulator: d.Resolver.SimulatorEnabled(),
+				APITester: d.Resolver.APITesterEnabled(),
+				BurstCalc: d.Resolver.BurstCalcEnabled(),
+			}
+		})
+	}
+	return s
 }
 
 // Handler mengembalikan http.Handler lengkap dengan middleware chain (§13).

@@ -1,4 +1,5 @@
 {{define "page"}}
+{{$csrf := .CSRF}}
 <h1>Pelanggan</h1>
 <div class="card">
 <form method="post" action="/admin/customers">
@@ -28,17 +29,17 @@
   <td>{{rupiah .BalanceIDR}}</td>
   <td>
     <form method="post" action="/admin/customers" class="inline">
-      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="_csrf" value="{{$csrf}}">
       <input type="hidden" name="action" value="stop">
       <input type="hidden" name="id" value="{{.ID}}">
       <button class="btn danger" type="submit">Stop</button>
     </form>
     <form method="post" action="/admin/customers/{{.ID}}/qris-fixed-code" class="inline">
-      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="_csrf" value="{{$csrf}}">
       <button class="btn" type="submit">Assign kode tetap</button>
     </form>
     <form method="post" action="/admin/customers/{{.ID}}/qris-unique" class="inline">
-      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="_csrf" value="{{$csrf}}">
       <input type="hidden" name="provider" value="midtrans">
       <button class="btn" type="submit">QRIS unik midtrans</button>
     </form>

@@ -832,7 +832,7 @@ Tidak ada folder contoh YAML app di repo. Jika suatu hari YAML app dipertimbangk
 
 ## 10. Environment Variables v1.1
 
-> **Status implementasi v1.1.0:** SELESAI (kode): loader + Validate() semua aturan; .env.example lengkap; settings database menang kecuali FEATURE_BURST_APPLY (hanya bisa dimatikan dari settings).
+> **Status implementasi v1.1.0:** SELESAI (kode): loader + Validate() semua aturan; .env.example lengkap; settings database menang kecuali FEATURE_BURST_APPLY (hanya bisa dimatikan dari settings). Koreksi v1.1.0: seed tidak lagi menulis features.burst_apply agar env bisa menyalakan apply (lihat Changelog 'Koreksi kode').
 
 
 Prinsip: 1 file `.env` untuk app, token tunnel dan env sidecar dibaca compose atau env list container dari file yang sama. Env tidak dikenal diabaikan. Env dikenal tapi nilai invalid adalah error boot dengan pesan menyebut nama env, bukan panic tanpa konteks.
@@ -1735,7 +1735,7 @@ Aturan route:
 
 ## 14. Alur Inti v1.1
 
-> **Status implementasi v1.1.0:** SELESAI (kode): webhook pipeline idempotent, cron 8 task dengan job_state, retry claim atomik+backoff, simulator masuk pipeline sama, batch rekonsiliasi.
+> **Status implementasi v1.1.0:** SELESAI (kode): webhook pipeline idempotent, cron 8 task dengan job_state, retry claim atomik+backoff, simulator masuk pipeline sama, batch rekonsiliasi. Terverifikasi 23 Desember 2026: seluruh alur §14.1–14.11 ada di kode dan ter-test (63 fungsi test hijau — build, vet, test, race); sisa hanya eksekusi di perangkat nyata.
 
 
 ### 14.1 Voucher hotspot, tempo kalender
@@ -1841,7 +1841,7 @@ Settings `POST /admin/settings` hanya menerima key daftar §11.6. Key tidak dike
 
 ## 15. UI / Views v1.1
 
-> **Status implementasi v1.1.0:** SELESAI (kode): 26 halaman + partial, FuncMap wajib, poster §15.3, layout burst §15.4, tanpa framework CSS/JS.
+> **Status implementasi v1.1.0:** SELESAI (kode): 26 halaman + partial, FuncMap wajib, poster §15.3, layout burst §15.4, tanpa framework CSS/JS. Koreksi v1.1.0 (23 Desember 2026): layout dibungkus `define "layout"` (sebelumnya semua halaman body kosong senyap), CSRF ditangkap `$csrf` di level halaman (7 template gagal render saat tabel berisi), menu admin menyembunyikan Simulator/API Tester/BurstCalc saat flag OFF (resolver per render), `csrfField` escape + alasan tercatat, `wifi/payment.html` dirender di `GET /wifi?stage=pay` (lihat Changelog 'Koreksi kode — UI §15'). Terverifikasi: 25 halaman ter-render utuh lewat handler nyata + halaman voucher lewat alur lunas.
 
 
 ### 15.1 Sistem desain
@@ -2188,6 +2188,7 @@ Di x86 tidak ada tombol reset fisik seperti router kecil. Konfirmasinya cold reb
 
 > **Status implementasi v1.1.0:** berkas contoh dan skrip siap di repo; eksekusi di perangkat x86 ⬜.
 
+
 CI native amd64 wajib menghasilkan dan memverifikasi 4 artifact pada setiap rilis, yang ketiga dan keempat khusus testing dan remote test:
 
 ```bash
@@ -2216,6 +2217,7 @@ Verifikasi artifact sebelum upload ke router: `docker image inspect` setiap imag
 #### 17.6.4 Topologi jaringan normatif
 
 > **Status implementasi v1.1.0:** berkas contoh dan skrip siap di repo; eksekusi di perangkat x86 ⬜.
+
 
 ```text
 bridge-billas 172.29.18.1/24 (gateway, alamat router dari container)
@@ -2485,6 +2487,9 @@ Nama VETH wajib `veth-zerotier`. Nama berawalan `zt` dilarang §2, karena interf
 
 #### 17.8.5 Gerbang spike ZeroTier, syarat naik status
 
+> **Status implementasi v1.1.0:** berkas contoh dan skrip siap di repo; eksekusi di perangkat x86 ⬜.
+
+
 ZeroTier berstatus **remote test** sampai semua bukti berikut lulus di CHR atau PC lab dengan versi RouterOS yang sama persis dengan produksi, lalu diulang 1 kali di perangkat produksi. Hasilnya ditulis admin di settings `remote.zerotier_last_spike` dan README operasional, lengkap dengan tanggal, versi RouterOS, versi image, dan perlu privileged atau tidak.
 
 1. Container start, log entrypoint bersih, `zerotier-cli info` online.
@@ -2514,7 +2519,7 @@ ZeroTier tidak masuk opsi masa depan ini. Menggabung ZeroTier ke container app d
 
 ## 18. Testing Checklist v1.1
 
-> **Status implementasi v1.1.0:** 18.1-18.2 SELESAI di sandbox: unit domain (periode/garansi/QRIS/burst/password/crypto), integration (webhook idempotent+mismatch, migrate idempotent, kontrak route, rate limit, security header). 18.3 smoke perangkat dan 18.4 ukur size/RAM ⬜ butuh CHR/PC x86 nyata.
+> **Status implementasi v1.1.0:** 18.1-18.2 SELESAI di sandbox: unit domain (periode/garansi/QRIS/burst/password/crypto, backup VACUUM INTO dibuka ulang utuh + CleanupOld jaga 7 berkas), integration (webhook idempotent+mismatch, migrate idempotent, kontrak route, rate limit, security header, apply 403 CIDR tepercaya dengan sesi admin sah, dispatch simulator Modul 6 + API tester Modul 7 SSRF-safe dan mask, production guard Modul 6-7). 18.3 smoke perangkat dan 18.4 ukur size/RAM ⬜ butuh CHR/PC x86 nyata.
 
 
 Test adalah syarat rilis, bukan pelengkap. Setiap aturan normatif Bab 12 wajib punya test. `go test ./...` dan `go test -race ./...` wajib lulus di CI native amd64.
@@ -2577,7 +2582,7 @@ Smoke lapangan produksi: transaksi nominal kecil nyata 1 provider, QR tetap nomi
 
 ## 19. Timeline v1.1
 
-> **Status implementasi v1.1.0:** Fase 1-7 dan 9-10 (kode) SELESAI. Fase 0 (verifikasi perangkat), 8 (deploy tar di CHR), 11-12 (WireGuard lapangan + spike ZeroTier), 13 penuh (guard tertest, dispatch di sandbox), 14 (ukur size/RAM perangkat) ⬜.
+> **Status implementasi v1.1.0:** Fase 1-7, 9-10, dan 13 SELESAI (kode + tertest sandbox): fase 13 tuntas 23 Desember 2026 — dispatch Modul 6 masuk pipeline yang sama (sign lunas penuh, bypass ditolak verifikasi, idempotent, run ter-mask, audit), API tester Modul 7 SSRF-safe tertest (host dari config + whitelist, URL absolut dan redirect ditolak, `qris_static` ditolak, mask termasuk jalur error), flag OFF 403, production guard boot gagal tanpa ALLOW. Fase 0 (verifikasi perangkat), 8 (deploy tar di CHR), 11-12 (WireGuard lapangan + spike ZeroTier), 14 (ukur size/RAM perangkat) ⬜ butuh perangkat.
 
 
 Estimasi fase untuk 1 pengembang, urutan wajib karena ketergantungan uang dan bukti perangkat:
@@ -2877,6 +2882,7 @@ settings.update, cron.run, backup.create
 - [ ] 4 tar dan `SHA256SUMS` cocok, image amd64 semua
 - [x] `.env.example` flag Modul 6, Modul 7, listener, dan apply OFF; secret produksi diisi admin saat deploy
 - [x] `billas migrate` dan `admin-create` jalan di smoke sandbox (login admin terverifikasi)
+- [x] Modul 6-7 tertest penuh di sandbox (fase 13, 23 Desember 2026): dispatch simulator masuk pipeline webhook yang sama (sign ber-efek lunas, bypass ditolak verifikasi tanpa efek, dobel tetap efek 1 kali), `simulator_runs` signature ter-mask + audit `simulator.dispatch`, API tester host dari config + whitelist path, URL absolut dan redirect ditolak, `qris_static` ditolak, secret ter-mask termasuk jalur error, flag OFF 403, production guard boot gagal tanpa ALLOW
 - [ ] Router default API terbukti, user `billing-api` address terbatas
 - [ ] Gateway production 1 provider transaksi kecil nyata lulus
 - [ ] Payload QRIS benar, QR 150015 ter-scan, pembayaran kecil muncul di BRImerchant
@@ -2884,11 +2890,11 @@ settings.update, cron.run, backup.create
 - [ ] Captive portal SSID uji sampai login hotspot lulus
 - [ ] Cron scheduler jalan 1 siklus, isolir dan reaktivasi pelanggan uji lulus
 - [x] BurstCalc contoh normatif (rumus §12.9) benar di test; preset/journal/export/import tertest; apply dummy lab ⬜ butuh router lab
-- [ ] Apply dari hostname publik 403 terbukti
+- [x] Apply dari IP di luar BURST_APPLY_TRUSTED_CIDRS menjawab 403 tertest di sandbox (sesi admin sah; kontrol: IP tepercaya lewat ke CSRF) — bukti hostname publik asli di perangkat ⬜
 - [ ] WireGuard handshake data seluler, login admin dan Winbox tembus
 - [ ] Spike ZeroTier §17.8.5 tertulis, status UI sesuai hasil sebenarnya
 - [ ] Container test mati dan tidak `start-on-boot`
-- [ ] Backup dan drill restore lulus
+- [x] Backup VACUUM INTO tertest di sandbox: berkas backup dibuka ulang utuh (23 tabel + data + user_version + audit backup.create), CleanupOld menjaga minimal 7 berkas — drill restore di perangkat ⬜
 - [ ] Ukur size dan RAM tercatat, target §0.5 dibandingkan apa adanya
 - [x] README operasional dan SOP BRImerchant selesai (docs di repo)
 

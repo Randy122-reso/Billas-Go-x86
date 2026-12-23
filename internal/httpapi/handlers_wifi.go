@@ -14,12 +14,23 @@ import (
 )
 
 // GET /wifi — validasi SSID, catat session, terbitkan token HMAC, tampilkan paket.
+// Dengan ?stage=pay&order=<token> menampilkan halaman pembayaran captive
+// (wifi/payment.html §15.2) yang menjadi tujuan wifi.js setelah order dibuat.
 func (s *Server) handleWifiPortal(w http.ResponseWriter, r *http.Request) {
 	if !s.resolver.CaptiveEnabled() || !s.cfg.HotspotEnabled {
 		web.RenderError(s.render, w, http.StatusForbidden, "captive portal OFF")
 		return
 	}
 	q := r.URL.Query()
+	if q.Get("stage") == "pay" {
+		order, err := store.GetOrderByToken(r.Context(), s.db, q.Get("order"))
+		if err != nil || order == nil || order.Source != "captive_portal" {
+			web.RenderError(s.render, w, http.StatusNotFound, "order tidak ditemukan")
+			return
+		}
+		s.renderWifiPayment(w, r, order)
+		return
+	}
 	ssid := q.Get("ssid")
 	client := clientFrom(r)
 	mac := support.NormalizeMAC(q.Get("client_mac"))
@@ -47,6 +58,23 @@ func (s *Server) handleWifiPortal(w http.ResponseWriter, r *http.Request) {
 		"Token":    token,
 		"Packages": captive,
 		"TermsURL": s.cfg.WifiTermsURL,
+	})
+}
+
+// renderWifiPayment menampilkan halaman pembayaran captive: nominal, poster QR
+// bila tersedia, countdown expire, dan polling status oleh wifi.js.
+func (s *Server) renderWifiPayment(w http.ResponseWriter, r *http.Request, order *store.Order) {
+	expires := ""
+	if order.ExpiresAt != nil {
+		expires = *order.ExpiresAt
+	}
+	s.render.Page(w, r, http.StatusOK, "wifi/payment.html", map[string]any{
+		"Title":        "Pembayaran WiFi",
+		"Brand":        s.cfg.WifiBrandName,
+		"PayableHuman": qrisFormatRupiah(order.PayableAmount),
+		"Poster":       s.posterForOrder(r.Context(), order),
+		"ExpiresAt":    expires,
+		"OrderToken":   order.PublicToken,
 	})
 }
 

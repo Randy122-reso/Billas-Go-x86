@@ -1,4 +1,5 @@
 {{define "page"}}
+{{$csrf := .CSRF}}
 <h1>Invoice</h1>
 <p>
   <a href="/admin/invoices?status=unpaid">unpaid</a> ·
@@ -18,13 +19,13 @@
   <td>
     {{if eq .Status "unpaid"}}
     <form method="post" action="/admin/invoices" class="inline">
-      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="_csrf" value="{{$csrf}}">
       <input type="hidden" name="action" value="mark_paid">
       <input type="hidden" name="id" value="{{.ID}}">
       <button class="btn" type="submit">Mark paid</button>
     </form>
     <form method="post" action="/admin/invoices" class="inline">
-      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="_csrf" value="{{$csrf}}">
       <input type="hidden" name="action" value="cancel">
       <input type="hidden" name="id" value="{{.ID}}">
       <button class="btn danger" type="submit">Cancel</button>

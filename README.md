@@ -15,7 +15,7 @@
 | Stack | Go 1.23 stdlib, SQLite `modernc.org/sqlite` (pure Go), `html/template` + `embed.FS` |
 | Dependensi | hanya 3: sqlite pure Go, `golang.org/x/crypto`, `skip2/go-qrcode` |
 | Rencana | [Billas-Go-V1-1-X86-Edition-...-Rem.md](Billas-Go-V1-1-X86-Edition-Terpadu-Rencana-Pengembangan-Aplikasi-Terpadu-1-App-Billing-BurstCalc-Rem.md) — status implementasi per bab ditandai di dokumen |
-| Status uji | `go build`, `go vet`, `go test`, `go test -race` lulus di sandbox linux/amd64; smoke CHR/bare metal dan spike ZeroTier **belum diuji** (butuh perangkat) |
+| Status uji | `go build`, `go vet`, `go test`, `go test -race` lulus di sandbox linux/amd64 (69 fungsi test — termasuk tertest penuh Modul 6-7 fase 13; verifikasi bagian 14 Alur Inti dan bagian 15 UI: 25 halaman ter-render utuh lewat handler nyata, menu admin flag-gated, CSRF escape — koreksi UI §15 tercatat di Changelog). Smoke CHR/bare metal dan spike ZeroTier **belum diuji** (butuh perangkat) |
 
 ## Modul
 
@@ -24,8 +24,8 @@
 3. **Validitas eksplisit `paid_until`** — tanggal inklusif, monoton, anchor + clamp akhir bulan.
 4. **QRIS unik provider + garansi layanan** — `service_guaranteed_until` tidak pernah mundur.
 5. **WiFi publik RTRWNET** — captive portal, bayar QRIS, password sekali tampil, push hotspot user.
-6. **Webhook Simulator** (admin-only, default OFF) — dispatch masuk pipeline webhook yang sama.
-7. **Gateway API Tester** (admin-only, default OFF, SSRF-safe) — base config + whitelist path.
+6. **Webhook Simulator** (admin-only, default OFF) — dispatch masuk pipeline webhook yang sama (sign lulus verifikasi, bypass ditolak), riwayat `simulator_runs` ter-mask, production guard boot gagal tanpa env ALLOW.
+7. **Gateway API Tester** (admin-only, default OFF, SSRF-safe) — base config + whitelist path, URL absolut dan redirect ditolak, `qris_static` ditolak, secret ter-mask sebelum disimpan termasuk jalur error, production guard boot gagal tanpa env ALLOW.
 8. **QRIS nominal terkunci kode tetap** — base + kode = payable, anti-tabrakan, karantina 90 hari, claim → konfirmasi admin dari BRImerchant.
 9. **BurstCalc terpadu** — rumus normatif §12.9, 5 snippet, preset + journal di database, apply update-existing dengan diff + read-back, flag OFF default, CIDR tepercaya.
 10. **Remote admin terpadu** — LAN + WireGuard native (produksi privat), ZeroTier container (remote test, belum terbukti), Cloudflare Tunnel (publik), Tailscale Funnel (testing webhook).

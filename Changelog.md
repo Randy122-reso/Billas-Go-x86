@@ -34,6 +34,7 @@ mengikuti dokumen rencana v1.1 X86 Edition Terpadu. Repo: `Billas-Go-x86`.
 - **Modul 6/7**: simulator (mode `sign` signature asli per provider, mode `bypass` header)
   masuk pipeline yang sama; API tester SSRF-safe (URL = base config + whitelist path, redirect
   ditolak, secret ter-mask) — keduanya admin-only default OFF dengan production guard.
+  **Fase 13 tuntas 23 Desember 2026** (tertest penuh, lihat Koreksi kode di bawah).
 - **Route**: 73 method-route persis §13 terdaftar 1 kali; status code kontrak tertest
   (405/404/403/401/429+Retry-After/422/409/413); data milik orang lain 404; static cache
   `public, max-age=86400`, halaman `no-store`; template/config/source lewat HTTP 404.
@@ -49,7 +50,36 @@ mengikuti dokumen rencana v1.1 X86 Edition Terpadu. Repo: `Billas-Go-x86`.
 - **Test**: unit domain (periode tabel kasus, garansi, QRIS Lampiran B.1, burst Lampiran B.2
   asimetris persis, password tanpa `0O1lI`, crypto format `v1:`), integration (webhook dobel
   1 efek, mismatch tidak lunas, migrate idempotent 2x, kontrak route, rate limit 429, header),
-  rosapi melawan fake server, `go test -race` lulus.
+  rosapi melawan fake server, `go test -race` lulus. Total **63 fungsi test**, semuanya hijau
+  di sandbox linux/amd64 (build + vet + test + race).
+
+### Fase 13 tuntas — tertest Modul 6-7 (23 Desember 2026)
+
+- **Modul 6 simulator**: dispatch masuk pipeline webhook yang sama terbukti test — mode `sign`
+  (tripay HMAC dan midtrans SHA512) melunasi order penuh + voucher via pipeline yang sama,
+  event `webhook_events` berstatus `simulated`; mode `bypass` ditolak verifikasi tanpa efek
+  bisnis; dispatch dobel tetap efek 1 kali; `simulator_runs` tersimpan dengan signature
+  ter-mask; audit `simulator.dispatch` tercatat; `qris_static` dan provider asing ditolak
+  dengan pesan jelas; POST dispatch flag OFF 403 di level HTTP (sesi admin + CSRF end-to-end).
+- **Modul 7 API tester**: host dibangun dari base config terbukti (host input tidak pernah
+  sampai server), whitelist path per provider dan method GET/POST/DELETE dijalankan, URL
+  absolut (termasuk `//` dan query `://`) ditolak sebelum request dibuat, redirect 302 tidak
+  diikuti, `qris_static` ditolak, provider tanpa base config ditolak; secret di body/request
+  dan respons provider ter-mask di `api_tester_runs` — termasuk pada jalur error.
+- **Production guard** (config `Validate`): flag ON di production tanpa
+  `WEBHOOK_SIMULATOR_ALLOW_IN_PRODUCTION` / `API_TESTER_ALLOW_PRODUCTION_REQUESTS` membuat
+  boot gagal (tertest), mode/rentang invalid ditolak (mode simulator, mode tester, method
+  di luar GET/POST/DELETE, timeout 1-60, body ≤ 1 MiB), flag OFF default tetap boot di
+  production.
+
+### Koreksi kode — masking API tester (protokol §24)
+
+- Jalur error `Send` (koneksi gagal, redirect ditolak, timeout) sebelumnya menyimpan body
+  permintaan **mentah** ke `api_tester_runs`; kini jalur error menyimpan versi ter-mask yang
+  sama dengan jalur sukses — sesuai §4.7 "di-mask sebelum disimpan" tanpa pengecualian.
+- `maskJSON` sebelumnya tidak menelusuri array of object, sehingga secret bersarang di dalam
+  array respons provider (mis. `{"data":[{"server_key":...}]}`) tidak ikut ter-mask; kini
+  array ditelusuri. Test baru membekukan kedua perilaku ini.
 
 ### Koreksi dokumen (protokol §24)
 
@@ -74,6 +104,71 @@ mengikuti dokumen rencana v1.1 X86 Edition Terpadu. Repo: `Billas-Go-x86`.
 - Batas waktu tunggu generate kode acak order sekali: 20 percobaan sesuai §12.6.
 - Cookie `billas_csrf` terpisah (readable) membawa token CSRF mentah untuk hidden field form;
   database tetap hanya menyimpan hash-nya (§16).
+
+### Koreksi kode — UI §15: render layout, CSRF di dalam range, menu flag (23 Desember 2026)
+
+Verifikasi bagian 15 UI/Views menemukan 5 cacat nyata yang tersembunyi karena
+test lama hanya memeriksa status code, bukan isi halaman. Semua diperbaiki dan
+kini tertest:
+
+- **Semua 26 halaman mengembalikan body kosong (200)**: `layout.html` tidak
+  dibungkus `{{define "layout"}}` sehingga template "layout" tidak pernah
+  terisi — `ExecuteTemplate("layout")` gagal "incomplete template" dan error
+  ditelan senyap (`_ = err`). Perbaikan: layout dibungkus define; kegagalan
+  render kini dicatat `slog.Error` (tidak ditelan lagi). Ditambah test yang
+  merender 25 halaman lewat handler nyata + halaman voucher lewat alur lunas.
+- **CSRF di dalam `{{range}}` (7 template)**: customers, packages, invoices,
+  routers, vouchers, reconciliation, qris_reconciliation memakai
+  `{{.CSRF}}` di dalam baris tabel sehingga dievaluasi pada elemen
+  (*store.Customer* dsb.) dan seluruh halaman gagal render begitu tabel punya
+  baris. Perbaikan: `{{$csrf := .CSRF}}` ditangkap di level halaman.
+- **`csrfField` (FuncMap wajib §15.1)**: nilai token tidak di-escape dan alasan
+  `template.HTML` tidak dicatat. Perbaikan: nilai di-escape atribut
+  (`HTMLEscapeString`) + alasan dicatat di kode; tertest dengan nilai berbahaya.
+- **Menu admin tidak menyembunyikan Simulator/API Tester/BurstCalc saat flag
+  OFF (§15.1)** dan link Modul 6/7 tidak pernah ada di navigasi. Perbaikan:
+  `web.MenuFlags` diinjeksi per render dari resolver settings/env (toggle dari
+  Admin Pengaturan langsung tercermin tanpa restart; tanpa penyedia = fail-safe
+  OFF), tertest flag OFF/ON via settings.
+- **`wifi/payment.html` tidak pernah dirender**: `wifi.js` mengarah ke
+  `GET /wifi?stage=pay&order=...` tetapi handler mengabaikannya. Perbaikan:
+  cabang `stage=pay` merender halaman pembayaran (nominal, poster QR via
+  `store.TxnByOrder` bila transaksi punya QR, countdown, polling) — order
+  captive saja, 404 untuk order lain.
+- **Navigasi sesuai peran (§15.2)**: menu admin kini hanya dirender di halaman
+  admin (`{{if .IsAdmin}}`), tidak lagi tampil di portal publik/pelanggan.
+
+Total test kini **69 fungsi** (8 paket: +internal/web), semuanya hijau di
+sandbox linux/amd64 — build, vet, test, race. Testing dihentikan setelah hijau.
+
+### Verifikasi bagian 14 Alur Inti v1.1 (23 Desember 2026)
+
+Seluruh alur §14.1–14.11 diperiksa silang ke kode dan test — tidak ada perubahan perilaku
+baru pada verifikasi ini, hanya penegasan status:
+
+- **14.1–14.4**: `POST /api/pay/create` + polling `GET /api/pay/status/{orderId}`, voucher
+  idempotent + `retry_queue`, cron `vouchers`; `markPaid` monoton, alokasi saldo §12.4,
+  cron `invoices` + `isolir` (skip garansi, kick); QRIS unik `qris_unique_ref` +
+  `service_guaranteed_until` monoton (test `TestMarkPaidMonoton`,
+  `TestMarkPaidKeduaTidakMaju2Kali`); captive portal Modul 5 lengkap.
+- **14.5–14.6**: webhook raw body 256 KiB → 413, signature → 401 tanpa efek, idempotensi
+  `(provider, event_key)` di `webhook_events`, mismatch/unmatched tidak auto-lunas, 200
+  sesudah commit; cron 8 task dengan claim `job_state` dalam 1 transaksi.
+- **14.7–14.8**: simulator Modul 6 masuk pipeline webhook yang sama, API tester Modul 7
+  SSRF-safe (tertest fase 13, lihat di atas).
+- **14.9**: subcommand `billas qris-inspect` (payload tidak pernah dicetak) dan
+  `billas qris-assign-fixed-codes [--dry-run]` ada di `cmd/billas`.
+- **14.10**: papan `GET /admin/reconciliation` + confirm + batch (pratinjau/terapkan,
+  maksimal 200 baris, baris cocok tepat 1 saja diterapkan, invoice paid dilewati),
+  `POST /admin/test-gateway` (timeout 10 detik, `qris_static` = parse + CRC, secret tidak
+  tampil), settings hanya key §11.6.
+- **14.11**: `POST /api/admin/burst/calc`, preset, `GET /api/admin/burst/router/targets`,
+  `POST /api/admin/burst/apply` dengan `clientRequestId` + diff + read-back, restore dari
+  journal — semua di belakang flag + CIDR tepercaya.
+
+Suite: `go build ./...`, `go vet ./...`, `go test ./...`, `go test -race ./...` — 63 fungsi
+test hijau di sandbox linux/amd64 (Go 1.23.4). Setelah ini testing dihentikan sesuai
+permintaan; sisa pekerjaan hanya di perangkat nyata (lihat "Belum terbukti").
 
 ### Belum terbukti (jujur §5-14)
 

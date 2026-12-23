@@ -1,4 +1,5 @@
 {{define "page"}}
+{{$csrf := .CSRF}}
 <h1>Antrean Rekonsiliasi QRIS</h1>
 <h2>Claim menunggu verifikasi</h2>
 <table>
@@ -10,11 +11,11 @@
 <td>{{rupiah .Amount}}</td><td>{{if .PaidAt}}{{.PaidAt}}{{else}}-{{end}}</td>
 <td>
   <form method="post" action="/admin/qris-reconciliation/{{.ID}}/confirm" class="inline">
-    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="_csrf" value="{{$csrf}}">
     <button class="btn primary" type="submit">Konfirmasi (cocok BRImerchant)</button>
   </form>
   <form method="post" action="/admin/qris-reconciliation/{{.ID}}/reject" class="inline">
-    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="_csrf" value="{{$csrf}}">
     <button class="btn danger" type="submit">Tolak</button>
   </form>
 </td></tr>
@@ -33,7 +34,7 @@
 <h2>Catat pembayaran tanpa claim</h2>
 <div class="card">
 <form method="post" action="/admin/qris-reconciliation/unmatched">
-  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="_csrf" value="{{$csrf}}">
   <div class="row">
     <div class="field"><label>Nominal</label><input name="amount" inputmode="numeric" required></div>
     <div class="field"><label>Paid at</label><input name="paid_at" placeholder="YYYY-MM-DD HH:MM:SS"></div>

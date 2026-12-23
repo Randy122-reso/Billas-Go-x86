@@ -88,6 +88,24 @@ func (s *Server) posterForInvoice(ctx context.Context, inv *store.Invoice) *qris
 	return s.posterData(ctx, *inv.QRString, inv.BaseAmount, inv.UniqueCode)
 }
 
+// posterForOrder siapkan poster QR transaksi terbaru milik order (halaman
+// pembayaran wifi §15.2); nil bila transaksi tanpa QR atau poster dimatikan.
+func (s *Server) posterForOrder(ctx context.Context, ord *store.Order) *qrisPoster {
+	if !s.resolver.QrisPosterEnabled() {
+		return nil
+	}
+	txn, err := store.TxnByOrder(ctx, s.db, ord.ID)
+	if err != nil || txn == nil || txn.QRString == "" {
+		return nil
+	}
+	p := s.posterData(ctx, txn.QRString, ord.BaseAmount, ord.UniqueCode)
+	if p != nil {
+		p.Payable = ord.PayableAmount
+		p.PayableHuman = qrisFormatRupiah(ord.PayableAmount)
+	}
+	return p
+}
+
 func (s *Server) qrForPayload(payload string) string {
 	if payload == "" {
 		return ""

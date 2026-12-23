@@ -1,4 +1,5 @@
 {{define "page"}}
+{{$csrf := .CSRF}}
 <h1>Papan Rekonsiliasi</h1>
 <h2>Transaksi mismatch / unmatched</h2>
 <table>
@@ -9,7 +10,7 @@
 <td><span class="badge warn">{{.Status}}</span></td>
 <td>
   <form method="post" action="/admin/reconciliation/confirm" class="inline">
-    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="_csrf" value="{{$csrf}}">
     <input type="hidden" name="txn_id" value="{{.ID}}">
     <button class="btn" type="submit">Konfirmasi manual</button>
   </form>
@@ -31,7 +32,7 @@
 <h2>Batch rekonsiliasi</h2>
 <div class="card">
 <form method="post" action="/admin/reconciliation/batch">
-  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="_csrf" value="{{$csrf}}">
   <div class="field"><label>Tempel baris: nominal,tanggal,referensi (maks 200 baris)</label>
     <textarea name="batch_text" rows="6" placeholder="150015,2026-12-22,TRX-001"></textarea></div>
   <button class="btn" name="stage" value="preview" type="submit">Pratinjau</button>

@@ -1,3 +1,4 @@
+{{define "layout"}}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -13,7 +14,7 @@
       <img src="/img/logo.png" alt="logo" width="28" height="28" onerror="this.style.display='none'">
       <span>{{if .Brand}}{{.Brand}}{{else}}Billas{{end}}</span>
     </a>
-    {{template "admin_menu" .}}
+    {{if .IsAdmin}}{{template "admin_menu" .}}{{end}}
   </div>
 </header>
 <main class="container">
@@ -27,3 +28,4 @@
 <script src="/js/app.js"></script>
 </body>
 </html>
+{{end}}

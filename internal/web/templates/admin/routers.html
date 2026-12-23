@@ -1,8 +1,9 @@
 {{define "page"}}
+{{$csrf := .CSRF}}
 <h1>Router</h1>
 <div class="card">
 <form method="post" action="/admin/routers">
-  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="_csrf" value="{{$csrf}}">
   <input type="hidden" name="action" value="create">
   <div class="row">
     <div class="field"><label>Nama</label><input name="name" required></div>
@@ -25,13 +26,13 @@
   <td>{{if .IsDefault}}ya{{else}}-{{end}}</td>
   <td>
     <form method="post" action="/admin/routers" class="inline">
-      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="_csrf" value="{{$csrf}}">
       <input type="hidden" name="action" value="test">
       <input type="hidden" name="id" value="{{.ID}}">
       <button class="btn" type="submit">Test</button>
     </form>
     <form method="post" action="/admin/routers" class="inline">
-      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="_csrf" value="{{$csrf}}">
       <input type="hidden" name="action" value="deactivate">
       <input type="hidden" name="id" value="{{.ID}}">
       <button class="btn danger" type="submit">Deactivate</button>

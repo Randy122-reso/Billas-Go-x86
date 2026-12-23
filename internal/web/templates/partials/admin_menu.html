@@ -10,7 +10,9 @@
   <a href="/admin/analytics">Analitik</a>
   <a href="/admin/reconciliation">Rekonsiliasi</a>
   <a href="/admin/qris-reconciliation">QRIS</a>
-  <a href="/admin/burst">BurstCalc</a>
+  {{if .MenuFlags.BurstCalc}}<a href="/admin/burst">BurstCalc</a>{{end}}
+  {{if .MenuFlags.Simulator}}<a href="/admin/simulator">Simulator</a>{{end}}
+  {{if .MenuFlags.APITester}}<a href="/admin/api-tester">API Tester</a>{{end}}
   <a href="/admin/settings">Pengaturan</a>
 </nav>
 {{end}}

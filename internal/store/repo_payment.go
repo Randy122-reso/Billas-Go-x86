@@ -97,6 +97,18 @@ func TxnByMerchantRef(ctx context.Context, d *DB, ref string) (*PaymentTxn, erro
 	return t, err
 }
 
+// TxnByOrder mengambil transaksi terbaru milik order (poster QR halaman
+// pembayaran wifi §15.2).
+func TxnByOrder(ctx context.Context, d *DB, orderID int64) (*PaymentTxn, error) {
+	row := d.Read.QueryRowContext(ctx,
+		"SELECT "+txnCols+" FROM payment_transactions WHERE order_id=? ORDER BY id DESC LIMIT 1", orderID)
+	t, err := scanTxn(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return t, err
+}
+
 // TxnByMerchantRefTx versi transaksi (pipeline webhook §14.5).
 func TxnByMerchantRefTx(ctx context.Context, tx *sql.Tx, ref string) (*PaymentTxn, error) {
 	row := tx.QueryRowContext(ctx, "SELECT "+txnCols+" FROM payment_transactions WHERE merchant_ref=?", ref)
