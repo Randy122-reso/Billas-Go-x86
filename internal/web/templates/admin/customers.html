@@ -1,0 +1,50 @@
+{{define "page"}}
+<h1>Pelanggan</h1>
+<div class="card">
+<form method="post" action="/admin/customers">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="action" value="create">
+  <div class="row">
+    <div class="field"><label>Kode</label><input name="customer_code" required placeholder="BUDI01"></div>
+    <div class="field"><label>Nama</label><input name="full_name" required></div>
+    <div class="field"><label>PPPoE username</label><input name="pppoe_username"></div>
+    <div class="field"><label>Package ID</label><input name="package_id" inputmode="numeric"></div>
+    <div class="field"><label>Router ID</label><input name="router_id" inputmode="numeric"></div>
+    <div class="field"><label>Anchor hari (1-31)</label><input name="billing_anchor_day" inputmode="numeric"></div>
+  </div>
+  <button class="btn primary" type="submit">Buat pelanggan</button>
+</form>
+</div>
+<table>
+<thead><tr><th>ID</th><th>Kode</th><th>Nama</th><th>PPPoE</th><th>Status</th><th>paid_until</th><th>Garansi</th><th>Saldo</th><th>Aksi</th></tr></thead>
+<tbody>
+{{range .Customers}}
+<tr>
+  <td>{{.ID}}</td><td>{{.CustomerCode}}</td><td>{{.FullName}}</td>
+  <td>{{if .PPPoEUsername}}{{.PPPoEUsername}}{{else}}-{{end}}</td>
+  <td><span class="badge">{{.Status}}</span></td>
+  <td>{{if .PaidUntil}}{{.PaidUntil}}{{else}}-{{end}}</td>
+  <td>{{if .ServiceGuaranteedUntil}}{{.ServiceGuaranteedUntil}}{{else}}-{{end}}</td>
+  <td>{{rupiah .BalanceIDR}}</td>
+  <td>
+    <form method="post" action="/admin/customers" class="inline">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="action" value="stop">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <button class="btn danger" type="submit">Stop</button>
+    </form>
+    <form method="post" action="/admin/customers/{{.ID}}/qris-fixed-code" class="inline">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <button class="btn" type="submit">Assign kode tetap</button>
+    </form>
+    <form method="post" action="/admin/customers/{{.ID}}/qris-unique" class="inline">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="provider" value="midtrans">
+      <button class="btn" type="submit">QRIS unik midtrans</button>
+    </form>
+  </td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

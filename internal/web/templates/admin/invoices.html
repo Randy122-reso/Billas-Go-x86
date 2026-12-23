@@ -1,0 +1,38 @@
+{{define "page"}}
+<h1>Invoice</h1>
+<p>
+  <a href="/admin/invoices?status=unpaid">unpaid</a> ·
+  <a href="/admin/invoices?status=paid">paid</a> ·
+  <a href="/admin/invoices?status=expired">expired</a> ·
+  <a href="/admin/invoices">semua</a>
+</p>
+<table>
+<thead><tr><th>Nomor</th><th>Customer</th><th>Periode</th><th>Base</th><th>Kode</th><th>Payable</th><th>Status</th><th>Aksi</th></tr></thead>
+<tbody>
+{{range .Invoices}}
+<tr>
+  <td>{{.InvoiceNumber}}</td><td>{{.CustomerID}}</td>
+  <td>{{tanggal .PeriodStart}} – {{tanggal .PeriodEnd}}</td>
+  <td>{{rupiah .BaseAmount}}</td><td>{{.UniqueCode}}</td><td>{{rupiah .PayableAmount}}</td>
+  <td><span class="badge">{{.Status}}</span></td>
+  <td>
+    {{if eq .Status "unpaid"}}
+    <form method="post" action="/admin/invoices" class="inline">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="action" value="mark_paid">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <button class="btn" type="submit">Mark paid</button>
+    </form>
+    <form method="post" action="/admin/invoices" class="inline">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="action" value="cancel">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <button class="btn danger" type="submit">Cancel</button>
+    </form>
+    {{end}}
+  </td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

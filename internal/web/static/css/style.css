@@ -1,0 +1,75 @@
+/* Billas design system §15.1: system font, tanpa framework CSS. */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --text:#17202a; --accent:#0b6e4f;
+  --warn:#b54708; --danger:#b42318; --line:#d9dee6; --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  line-height:1.5}
+.container{max-width:1100px;margin:0 auto;padding:16px}
+.header{background:var(--surface);border-bottom:1px solid var(--line)}
+.header-inner{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);
+  text-decoration:none;padding:10px 0}
+.menu{display:flex;flex-wrap:wrap;gap:4px;padding:8px 0}
+.menu a{color:var(--text);text-decoration:none;padding:8px 10px;border-radius:8px;font-size:14px}
+.menu a:hover{background:var(--bg)}
+h1{font-size:22px;margin:16px 0}
+h2{font-size:18px;margin:16px 0 8px}
+h3{font-size:15px;margin:12px 0 6px}
+.footer{border-top:1px solid var(--line);background:var(--surface);
+  color:#5b6472;font-size:13px;margin-top:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-bottom:16px}
+.card h3{margin-top:0}
+.price{font-size:20px;font-weight:700;color:var(--accent)}
+.big{font-size:18px;font-weight:600}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.muted{color:#5b6472;font-size:14px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#5b6472}
+.field{margin:10px 0;min-width:150px}
+.field label{display:block;font-size:13px;color:#3a4454;margin-bottom:4px}
+input,select,textarea{width:100%;max-width:420px;padding:10px;border:1px solid var(--line);
+  border-radius:8px;font:inherit;background:#fff}
+input[type=checkbox]{width:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+  color:var(--text);font:inherit;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{background:var(--surface);border-color:var(--danger);color:var(--danger)}
+.btn[disabled]{opacity:.6;cursor:progress}
+table{width:100%;border-collapse:collapse;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;
+  background:var(--bg);border:1px solid var(--line)}
+.badge.ok{background:#e7f5ef;border-color:var(--accent);color:var(--accent)}
+.badge.warn{background:#fdf0e3;border-color:var(--warn);color:var(--warn)}
+.badge.err{background:#fdeceb;border-color:var(--danger);color:var(--danger)}
+.flash{padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;font-size:14px}
+.flash.ok{background:#e7f5ef;border:1px solid var(--accent);color:var(--accent)}
+.flash.err{background:#fdeceb;border:1px solid var(--danger);color:var(--danger)}
+.flash.warn{background:#fdf0e3;border:1px solid var(--warn);color:var(--warn)}
+.voucher .mono{font-size:22px;letter-spacing:.06em}
+.countdown{font-weight:600;color:var(--warn)}
+.form-card{max-width:420px}
+.inline{display:inline}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.poster{max-width:420px;margin:16px auto;background:#fff;border:1px solid var(--line);
+  border-radius:var(--radius);padding:16px;text-align:center}
+.poster-brand{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}
+.poster-qris-title{font-size:26px;font-weight:800;letter-spacing:.08em;margin:8px 0 2px}
+.poster-merchant{font-size:14px}
+.poster-nmid{font-size:12px;color:#5b6472}
+.poster-qr{display:block;margin:12px auto}
+.poster-amount{font-size:24px;font-weight:800;color:var(--accent)}
+.poster-detail{font-size:12px;color:#5b6472}
+.poster-instruction{font-size:12px;color:#5b6472;margin-top:8px}
+@media(max-width:600px){
+  table{display:block;overflow-x:auto}
+  .menu a{padding:6px 8px}
+}

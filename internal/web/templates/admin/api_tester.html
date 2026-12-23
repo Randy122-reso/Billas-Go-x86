@@ -1,0 +1,28 @@
+{{define "page"}}
+<h1>Gateway API Tester</h1>
+<div class="flash warn">SSRF-safe: URL dibangun dari base config + whitelist path, redirect tidak diikuti, secret di-mask.</div>
+<div class="card">
+<form method="post" action="/admin/api-tester/send">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="row">
+    <div class="field"><label>Provider</label>
+      <select name="provider">{{range .Providers}}<option>{{.}}</option>{{end}}</select></div>
+    <div class="field"><label>Method</label>
+      <select name="method">{{range .Methods}}<option>{{.}}</option>{{end}}</select></div>
+    <div class="field"><label>Path (whitelist)</label><input name="path" placeholder="/v2/invoices" required></div>
+  </div>
+  <div class="field"><label>Body JSON (opsional)</label><textarea name="body" rows="4"></textarea></div>
+  <button class="btn primary" type="submit">Kirim</button>
+</form>
+</div>
+<h2>Riwayat (ter-mask)</h2>
+<table>
+<thead><tr><th>ID</th><th>Provider</th><th>Method</th><th>Path</th><th>Status</th><th>Waktu</th></tr></thead>
+<tbody>
+{{range .Runs}}
+<tr><td>{{.id}}</td><td>{{.provider}}</td><td>{{.method}}</td><td class="mono">{{.path}}</td>
+<td>{{if .status_code}}{{.status_code}}{{else}}-{{end}}</td><td>{{.created_at}}</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

@@ -1,0 +1,27 @@
+{{define "page"}}
+<h1>Cek Tagihan</h1>
+<div class="cards">
+  <div class="card"><div class="label">Pelanggan</div><div>{{.Customer.FullName}} ({{.Customer.CustomerCode}})</div></div>
+  <div class="card"><div class="label">Layanan berbayar sampai</div><div>{{.PaidUntilHuman}}</div></div>
+  <div class="card"><div class="label">Layanan dijamin sampai</div>
+    <div>{{if .Guaranteed}}<span class="badge ok">Garansi aktif — {{.GuaranteeHuman}}</span>{{else}}{{.GuaranteeHuman}}{{end}}</div></div>
+  <div class="card"><div class="label">Saldo prepaid</div><div>{{.BalanceHuman}}</div></div>
+</div>
+{{if .Overdue}}<div class="flash warn">{{.Overdue}} invoice lewat tempo.</div>{{end}}
+<h2>Invoice terakhir</h2>
+<table>
+<thead><tr><th>Nomor</th><th>Periode</th><th>Payable</th><th>Status</th><th>Aksi</th></tr></thead>
+<tbody>
+{{range .Invoices}}
+<tr>
+  <td>{{.InvoiceNumber}}</td>
+  <td>{{tanggal .PeriodStart}} – {{tanggal .PeriodEnd}}</td>
+  <td>{{rupiah .PayableAmount}}</td>
+  <td><span class="badge">{{.Status}}</span></td>
+  <td><a href="/portal/invoice/{{.ID}}">detail</a></td>
+</tr>
+{{end}}
+</tbody>
+</table>
+<p><a href="/portal/account">Akun pembayaran</a> · <a href="/portal/qris-unique">QRIS unik &amp; QR tetap</a></p>
+{{end}}

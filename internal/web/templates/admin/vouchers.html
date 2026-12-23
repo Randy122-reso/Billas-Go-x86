@@ -1,0 +1,40 @@
+{{define "page"}}
+<h1>Voucher</h1>
+<p>
+  <a href="/admin/vouchers?source=hotspot">hotspot</a> ·
+  <a href="/admin/vouchers?source=captive_portal">captive</a> ·
+  <a href="/admin/vouchers?source=manual">manual</a> ·
+  <a href="/admin/vouchers">semua</a>
+</p>
+<div class="card">
+<form method="post" action="/admin/vouchers">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="action" value="create_manual">
+  <div class="row">
+    <div class="field"><label>Durasi hari</label><input name="duration_days" value="1" inputmode="numeric"></div>
+    <div class="field"><label>Profil</label><input name="profile_name"></div>
+  </div>
+  <button class="btn primary" type="submit">Buat voucher manual</button>
+</form>
+</div>
+<table>
+<thead><tr><th>Username</th><th>Source</th><th>Profil</th><th>Expires</th><th>Revoked</th><th>Aksi</th></tr></thead>
+<tbody>
+{{range .Vouchers}}
+<tr>
+  <td class="mono">{{.Username}}</td><td>{{.Source}}</td><td>{{.ProfileName}}</td>
+  <td>{{tanggalWaktu .ExpiresAt}}</td>
+  <td>{{if .RevokedAt}}<span class="badge err">revoked</span>{{else}}aktif{{end}}</td>
+  <td>
+    {{if not .RevokedAt}}
+    <form method="post" action="/admin/vouchers/{{.ID}}/revoke" class="inline">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <button class="btn danger" type="submit">Revoke</button>
+    </form>
+    {{end}}
+  </td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

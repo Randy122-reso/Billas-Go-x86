@@ -1,0 +1,16 @@
+{{define "page"}}
+<h1>Akun Pembayaran</h1>
+<div class="card"><div class="label">Saldo prepaid</div><div class="big">{{.BalanceHuman}}</div></div>
+<h2>Akun persisten</h2>
+<table>
+<thead><tr><th>Provider</th><th>Account ref</th><th>QRIS unik</th><th>Status</th></tr></thead>
+<tbody>
+{{range .Accounts}}
+<tr><td>{{.Provider}}</td><td class="mono">{{.AccountRef}}</td>
+<td class="mono">{{if .QrisUniqueRef}}{{.QrisUniqueRef}}{{else}}-{{end}}</td>
+<td><span class="badge">{{if .IsActive}}aktif{{else}}nonaktif{{end}}</span></td></tr>
+{{end}}
+</tbody>
+</table>
+<p><a href="/portal/check">Kembali</a></p>
+{{end}}

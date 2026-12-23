@@ -1,0 +1,12 @@
+{{define "page"}}
+<h1>Login Pelanggan</h1>
+<div class="card form-card">
+  <form method="post" action="/portal/login">
+    <div class="field"><label for="u">Kode pelanggan / PPPoE</label>
+      <input id="u" name="username" autocomplete="username" required></div>
+    <div class="field"><label for="p">Password portal</label>
+      <input id="p" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn primary" type="submit">Masuk</button>
+  </form>
+</div>
+{{end}}

@@ -1,0 +1,52 @@
+{{define "page"}}
+<h1>Papan Rekonsiliasi</h1>
+<h2>Transaksi mismatch / unmatched</h2>
+<table>
+<thead><tr><th>Ref</th><th>Provider</th><th>Nominal</th><th>Status</th><th>Aksi</th></tr></thead>
+<tbody>
+{{range .Txns}}
+<tr><td class="mono">{{.MerchantRef}}</td><td>{{.Provider}}</td><td>{{rupiah .Amount}}</td>
+<td><span class="badge warn">{{.Status}}</span></td>
+<td>
+  <form method="post" action="/admin/reconciliation/confirm" class="inline">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="txn_id" value="{{.ID}}">
+    <button class="btn" type="submit">Konfirmasi manual</button>
+  </form>
+</td></tr>
+{{end}}
+</tbody>
+</table>
+<h2>Webhook mismatch / unmatched</h2>
+<table>
+<thead><tr><th>Provider</th><th>Ref</th><th>Nominal</th><th>Status</th></tr></thead>
+<tbody>
+{{range .Events}}
+<tr><td>{{.Provider}}</td><td class="mono">{{.MerchantRef}}</td>
+<td>{{if .Amount}}{{rupiah .Amount}}{{else}}-{{end}}</td>
+<td><span class="badge warn">{{.Status}}</span></td></tr>
+{{end}}
+</tbody>
+</table>
+<h2>Batch rekonsiliasi</h2>
+<div class="card">
+<form method="post" action="/admin/reconciliation/batch">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="field"><label>Tempel baris: nominal,tanggal,referensi (maks 200 baris)</label>
+    <textarea name="batch_text" rows="6" placeholder="150015,2026-12-22,TRX-001"></textarea></div>
+  <button class="btn" name="stage" value="preview" type="submit">Pratinjau</button>
+  <button class="btn primary" name="stage" value="apply" type="submit">Terapkan</button>
+</form>
+</div>
+{{if .BatchRows}}
+<table>
+<thead><tr><th>Baris</th><th>Nominal</th><th>Tanggal</th><th>Referensi</th><th>Hasil</th><th>Target</th></tr></thead>
+<tbody>
+{{range .BatchRows}}
+<tr><td>{{.Line}}</td><td>{{rupiah .Amount}}</td><td>{{.Date}}</td><td class="mono">{{.Ref}}</td>
+<td><span class="badge">{{.Result}}</span></td><td class="mono">{{.Target}}</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+{{end}}

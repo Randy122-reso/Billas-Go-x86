@@ -1,0 +1,41 @@
+# Compose testing §17.2/§17.7/§17.8: ZeroTier remote test dan Tailscale Funnel
+# di profile terpisah — tidak ikut `docker compose up` produksi.
+# Container test start-on-boot=no semantik (restart: "no"), dimatikan saat tidak dipakai.
+services:
+  billas-zerotier:
+    image: ghcr.io/randy122-reso/billas-zerotier:1.14.2-amd64
+    platform: linux/amd64
+    container_name: billas-zerotier
+    profiles: ["remote-test"]
+    restart: "no"
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    environment:
+      - ZT_NETWORK_ID=${ZT_NETWORK_ID}
+      - ZT_ALLOWED_MEMBER_IP=${ZT_ALLOWED_MEMBER_IP}
+      - ZT_TARGET_HOST=billas
+      - ZT_TARGET_PORT=8080
+      - ZT_FORWARD_WINBOX=false
+    volumes:
+      - billas-zerotier-data:/var/lib/zerotier-one
+    networks: [billas-net]
+
+  billas-tailscale:
+    image: tailscale/tailscale:v1.78.1
+    platform: linux/amd64
+    container_name: billas-tailscale
+    profiles: ["testing"]
+    restart: "no"
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_STATE_DIR=/state
+    volumes:
+      - billas-tailscale-data:/state
+    networks: [billas-net]
+
+volumes:
+  billas-zerotier-data: {}
+  billas-tailscale-data: {}
+networks:
+  billas-net:
+    external: true

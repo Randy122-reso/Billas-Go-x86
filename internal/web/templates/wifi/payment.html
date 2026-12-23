@@ -1,0 +1,10 @@
+{{define "page"}}
+<h1>Pembayaran WiFi</h1>
+<div class="card">
+  <div class="price">{{.PayableHuman}}</div>
+  {{template "qris_poster" .Poster}}
+  <div class="countdown" data-expires="{{.ExpiresAt}}">15:00</div>
+  <div id="wifi-status" data-order="{{.OrderToken}}">menunggu pembayaran…</div>
+</div>
+<script src="/js/wifi.js"></script>
+{{end}}

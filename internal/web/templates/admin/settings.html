@@ -1,0 +1,45 @@
+{{define "page"}}
+<h1>Pengaturan</h1>
+{{if .Diffs}}<div class="flash warn">Ada nilai env dan settings yang berlawanan:{{range .Diffs}}<br>{{.}}{{end}}</div>{{end}}
+<div class="card">
+<form method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <table>
+  <thead><tr><th>Key</th><th>Nilai</th></tr></thead>
+  <tbody>
+  {{$d := .}}
+  {{range $k, $v := .Settings}}
+  <tr><td class="mono">{{$k}}</td>
+  <td><input name="setting_{{$k}}" value="{{$v}}" {{if or (and (ne $k "remote.zerotier_last_spike") (ne $k "remote.wireguard_last_handshake")) false}}{{end}}></td></tr>
+  {{end}}
+  </tbody>
+  </table>
+  <button class="btn primary" type="submit">Simpan settings</button>
+</form>
+</div>
+<h2>Remote admin (Modul 10)</h2>
+<div class="card">
+  <div class="field"><label>ZeroTier remote test</label>
+    <div>{{if .Remote.ZerotierFlag}}<span class="badge warn">Remote test, belum terbukti</span>{{else}}OFF{{end}}</div></div>
+  <div class="field"><label>LAN admin</label><div class="mono">{{.Remote.LANURL}}</div></div>
+  <div class="field"><label>WireGuard admin</label><div class="mono">{{.Remote.WireguardURL}}</div></div>
+  <div class="field"><label>ZeroTier admin</label><div class="mono">{{if .Remote.ZerotierURL}}{{.Remote.ZerotierURL}}{{else}}-{{end}}</div></div>
+  <div class="field"><label>CIDR tepercaya apply</label><div class="mono">{{.Remote.TrustedCIDRs}}</div></div>
+  <p class="muted">Catatan hasil spike diisi admin manual di settings remote.zerotier_last_spike dan remote.wireguard_last_handshake.</p>
+</div>
+<h2>Test gateway</h2>
+<div class="card">
+<form method="post" action="/admin/test-gateway">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="field"><label>Provider</label>
+    <select name="provider">
+      <option value="qris_static">qris_static</option>
+      <option value="tripay">tripay</option>
+      <option value="midtrans">midtrans</option>
+      <option value="xendit">xendit</option>
+      <option value="duitku">duitku</option>
+    </select></div>
+  <button class="btn" type="submit">Test koneksi</button>
+</form>
+</div>
+{{end}}

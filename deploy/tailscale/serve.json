@@ -1,0 +1,14 @@
+{
+  "// komentar": "Tailscale Funnel serve config §17.7 — testing webhook sandbox alamat tetap. Container test dimatikan saat tidak dipakai (§17.7.4).",
+  "Serve": {
+    "https": {
+      "443": {
+        "handler": "proxy",
+        "backend": "http://billas:8080"
+      }
+    }
+  },
+  "Webhook": {
+    "AllowedURLs": []
+  }
+}

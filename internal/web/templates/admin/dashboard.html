@@ -1,0 +1,29 @@
+{{define "page"}}
+<h1>Dashboard</h1>
+<div class="cards">
+  <div class="card"><div class="label">Pendapatan hari ini</div><div class="big">{{rupiah .Summary.RevenueToday}}</div></div>
+  <div class="card"><div class="label">7 hari</div><div class="big">{{rupiah .Summary.Revenue7Days}}</div></div>
+  <div class="card"><div class="label">30 hari</div><div class="big">{{rupiah .Summary.Revenue30Days}}</div></div>
+  <div class="card"><div class="label">Pelanggan aktif / isolir / stop</div><div>{{.Summary.CustomersActive}} / {{.Summary.CustomersIsolated}} / {{.Summary.CustomersStopped}}</div></div>
+  <div class="card"><div class="label">Invoice unpaid / lewat tempo</div><div>{{.Summary.InvoicesUnpaid}} / {{.Summary.InvoicesOverdue}}</div></div>
+  <div class="card"><div class="label">Voucher aktif</div><div>{{.Summary.VouchersActive}}</div></div>
+  <div class="card"><div class="label">Order captive hari ini</div><div>{{.Summary.OrdersCaptiveToday}}</div></div>
+  <div class="card"><div class="label">Claim pending</div><div>{{.Summary.ClaimsPending}}</div></div>
+  <div class="card"><div class="label">Retry queue gagal</div><div>{{.Summary.RetryFailed}}</div></div>
+  <div class="card"><div class="label">Apply burst gagal 7 hari</div><div>{{.Summary.BurstApplyFailed7d}}</div></div>
+</div>
+{{if not .QrisPayloadOk}}<div class="flash warn">Payload QRIS kosong atau invalid — qris_static tidak sehat.</div>{{end}}
+{{if and .QrisRequireProd (not .QrisPayloadOk)}}<div class="flash err">QRIS_DYNAMIC_REQUIRE_PAYLOAD_IN_PRODUCTION=true: payload wajib diisi.</div>{{end}}
+{{if not .CronEnabled}}<div class="flash warn">CRON_ENABLED=false — task cron tidak jalan.</div>{{end}}
+<h2>Job state</h2>
+<table>
+<thead><tr><th>Task</th><th>Status terakhir</th><th>Mulai</th><th>Selesai</th></tr></thead>
+<tbody>
+{{range .Jobs}}
+<tr><td>{{.task_name}}</td><td><span class="badge">{{.last_status}}</span></td>
+<td>{{if .last_started_at}}{{.last_started_at}}{{else}}-{{end}}</td>
+<td>{{if .last_finished_at}}{{.last_finished_at}}{{else}}-{{end}}</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

@@ -1,0 +1,14 @@
+{{define "page"}}
+<h1>Session Captive Portal</h1>
+<table>
+<thead><tr><th>SSID</th><th>IP</th><th>MAC</th><th>Status</th><th>Order</th><th>Expires</th></tr></thead>
+<tbody>
+{{range .Sessions}}
+<tr><td>{{.ssid}}</td><td>{{.client_ip}}</td><td class="mono">{{.client_mac}}</td>
+<td><span class="badge">{{.status}}</span></td>
+<td class="mono">{{if .order_id}}{{.order_id}}{{else}}-{{end}}</td>
+<td>{{.expires_at}}</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

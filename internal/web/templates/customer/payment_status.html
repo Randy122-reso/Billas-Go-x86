@@ -1,0 +1,19 @@
+{{define "page"}}
+<h1>Status Pembayaran</h1>
+<div class="card">
+  <div class="field"><label>Invoice</label><div>{{.Invoice.InvoiceNumber}}</div></div>
+  <div class="field"><label>Status</label><div><span class="badge">{{.Invoice.Status}}</span></div></div>
+  <div class="field"><label>Payable</label><div class="big">{{.PayableHuman}}</div></div>
+  {{template "qris_poster" .Poster}}
+  {{if and .ClaimEnabled (eq .Invoice.Status "unpaid")}}
+  <form method="post" action="/portal/invoice/{{.Invoice.ID}}/claim-paid">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <div class="field"><label>Sudah bayar? masukkan nominal persis di bukti bayar</label>
+      <input name="amount" inputmode="numeric" value="{{.Invoice.PayableAmount}}"></div>
+    <button class="btn" type="submit">Saya sudah bayar</button>
+  </form>
+  <p class="muted">Claim menunggu konfirmasi admin. Tempo belum berubah sebelum konfirmasi.</p>
+  {{end}}
+  <p><a href="/portal/check">Kembali</a></p>
+</div>
+{{end}}

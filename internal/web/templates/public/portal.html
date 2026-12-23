@@ -1,0 +1,18 @@
+{{define "page"}}
+<h1>Portal Hotspot</h1>
+<p class="muted">Pilih paket, bayar lewat QRIS, voucher tampil otomatis.</p>
+<div class="grid">
+{{range .Packages}}
+  <div class="card">
+    <h3>{{.Name}}</h3>
+    <div class="price">{{rupiah .PriceIDR}}</div>
+    {{if .DurationDays}}<div class="muted">{{.DurationDays}} hari</div>{{end}}
+    <div class="muted">Profil {{.ProfileName}}</div>
+    <form method="post" action="/api/pay/create" class="buy" data-package="{{.Code}}">
+      <input type="hidden" name="packageCode" value="{{.Code}}">
+      <button class="btn primary" type="submit">Beli</button>
+    </form>
+  </div>
+{{end}}
+</div>
+{{end}}

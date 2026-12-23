@@ -1,0 +1,20 @@
+{{define "page"}}
+<h1>Selamat datang di {{.Brand}}</h1>
+<p class="muted">SSID {{.SSID}} — pilih paket untuk login WiFi.</p>
+{{if .TermsURL}}<p><a href="{{.TermsURL}}">Syarat layanan</a></p>{{end}}
+<div class="grid">
+{{range .Packages}}
+  <div class="card">
+    <h3>{{.Name}}</h3>
+    <div class="price">{{rupiah .PriceIDR}}</div>
+    <div class="muted">{{.DurationDays}} hari</div>
+    <form method="post" action="/api/wifi/pay/create" data-wifi="1">
+      <input type="hidden" name="packageCode" value="{{.Code}}">
+      <input type="hidden" name="token" value="{{.Token}}">
+      <button class="btn primary" type="submit">Bayar &amp; Login</button>
+    </form>
+  </div>
+{{end}}
+</div>
+<script src="/js/wifi.js"></script>
+{{end}}

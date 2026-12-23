@@ -1,0 +1,44 @@
+{{define "page"}}
+<h1>Router</h1>
+<div class="card">
+<form method="post" action="/admin/routers">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="action" value="create">
+  <div class="row">
+    <div class="field"><label>Nama</label><input name="name" required></div>
+    <div class="field"><label>Host</label><input name="host" required placeholder="172.29.18.1"></div>
+    <div class="field"><label>Port API</label><input name="api_port" value="8728" inputmode="numeric"></div>
+    <div class="field"><label>User API</label><input name="api_username" required placeholder="billing-api"></div>
+    <div class="field"><label>Password API</label><input name="api_password" type="password"></div>
+    <div class="field"><label>Default</label><input type="checkbox" name="is_default" value="1"></div>
+  </div>
+  <button class="btn primary" type="submit">Buat router</button>
+</form>
+</div>
+<table>
+<thead><tr><th>Nama</th><th>Host:port</th><th>User</th><th>TLS</th><th>Default</th><th>Aksi</th></tr></thead>
+<tbody>
+{{range .Routers}}
+<tr>
+  <td>{{.Name}}</td><td>{{.Host}}:{{.APIPort}}</td><td>{{.APIUsername}}</td>
+  <td>{{if .UseTLS}}ya{{else}}-{{end}}</td>
+  <td>{{if .IsDefault}}ya{{else}}-{{end}}</td>
+  <td>
+    <form method="post" action="/admin/routers" class="inline">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="action" value="test">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <button class="btn" type="submit">Test</button>
+    </form>
+    <form method="post" action="/admin/routers" class="inline">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="action" value="deactivate">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <button class="btn danger" type="submit">Deactivate</button>
+    </form>
+  </td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

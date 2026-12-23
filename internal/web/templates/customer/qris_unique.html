@@ -1,0 +1,26 @@
+{{define "page"}}
+<h1>QRIS Unik &amp; QR Tetap</h1>
+<div class="cards">
+  <div class="card"><div class="label">Layanan berbayar sampai</div><div>{{.PaidUntilHuman}}</div></div>
+  <div class="card"><div class="label">Layanan dijamin sampai</div><div>{{.GuaranteeHuman}}</div></div>
+</div>
+<h2>QR tetap (kode tetap Anda)</h2>
+<div class="card">
+{{if .QRTetap}}
+  {{template "qris_poster" .Poster}}
+{{else}}
+  <p class="muted">Kode tetap belum di-assign admin.</p>
+{{end}}
+</div>
+<h2>QRIS unik provider</h2>
+<table>
+<thead><tr><th>Provider</th><th>Referensi</th><th>Status</th></tr></thead>
+<tbody>
+{{range .Accounts}}
+<tr><td>{{.Provider}}</td><td class="mono">{{.AccountRef}}</td>
+<td><span class="badge">{{if .IsActive}}aktif{{else}}nonaktif{{end}}</span></td></tr>
+{{end}}
+</tbody>
+</table>
+<p><a href="/portal/check">Kembali</a></p>
+{{end}}

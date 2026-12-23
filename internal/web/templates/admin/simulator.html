@@ -1,0 +1,28 @@
+{{define "page"}}
+<h1>Webhook Simulator</h1>
+<div class="flash warn">Modul admin-only, default OFF. Dispatch masuk pipeline webhook yang sama.</div>
+<div class="card">
+<form method="post" action="/admin/simulator/webhook">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="row">
+    <div class="field"><label>Provider</label>
+      <select name="provider">{{range .Providers}}<option>{{.}}</option>{{end}}</select></div>
+    <div class="field"><label>Mode</label>
+      <select name="mode"><option value="sign">sign</option><option value="bypass">bypass</option></select></div>
+    <div class="field"><label>merchant_ref target</label><input name="target_ref" required></div>
+    <div class="field"><label>Nominal</label><input name="paid_amount" inputmode="numeric" required></div>
+  </div>
+  <button class="btn primary" type="submit">Dispatch</button>
+</form>
+</div>
+<h2>Riwayat (ter-mask)</h2>
+<table>
+<thead><tr><th>ID</th><th>Provider</th><th>Mode</th><th>Target</th><th>Signature</th><th>Hasil</th><th>Waktu</th></tr></thead>
+<tbody>
+{{range .Runs}}
+<tr><td>{{.id}}</td><td>{{.provider}}</td><td>{{.mode}}</td><td class="mono">{{.target_ref}}</td>
+<td class="mono">{{.signature_masked}}</td><td><span class="badge">{{.result}}</span></td><td>{{.created_at}}</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

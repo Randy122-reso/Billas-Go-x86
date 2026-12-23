@@ -1,0 +1,35 @@
+# Compose produksi 2 service §17.2 — app + cloudflared, keduanya linux/amd64
+# eksplisit, versi dipin, tag latest dilarang di semua jalur.
+services:
+  billas:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: ghcr.io/randy122-reso/billas-go:v1.1.0-amd64
+    platform: linux/amd64
+    container_name: billas
+    restart: unless-stopped
+    env_file: .env
+    expose: ["8080"]
+    volumes:
+      - billas-data:/data
+    networks: [billas-net]
+    healthcheck:
+      test: ["CMD", "/billas", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  billas-cloudflared:
+    image: cloudflare/cloudflared:2024.12.2
+    platform: linux/amd64
+    container_name: billas-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on: [billas]
+    networks: [billas-net]
+
+volumes: { billas-data: {} }
+networks: { billas-net: { driver: bridge } }

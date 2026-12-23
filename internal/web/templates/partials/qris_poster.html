@@ -1,0 +1,19 @@
+{{define "qris_poster"}}
+{{if .}}
+<div class="poster">
+  <div class="poster-brand">
+    {{if .LogoPath}}<img src="{{.LogoPath}}" alt="logo" height="40" onerror="this.style.display='none'">{{end}}
+    <strong>{{.Brand}}</strong>
+  </div>
+  <div class="poster-qris-title">QRIS</div>
+  {{if .Merchant}}<div class="poster-merchant">{{.Merchant}}</div>{{end}}
+  {{if .ShowNMID}}<div class="poster-nmid">NMID {{.NMIDMasked}}</div>{{end}}
+  <img class="poster-qr" src="{{.QRDataURI}}" alt="QRIS" width="280" height="280">
+  <div class="poster-amount">{{if .PayableHuman}}{{.PayableHuman}}{{else}}Rp{{.Payable}}{{end}}</div>
+  {{if and .ShowBase .UniqueCode}}<div class="poster-detail">Tagihan {{rupiah .BaseAmount}} · Kode unik {{.UniqueCode}}</div>{{end}}
+  <div class="poster-instruction">{{rnetInstruksi}}</div>
+</div>
+{{else}}
+<p class="muted">QR pembayaran tidak tersedia — hubungi admin.</p>
+{{end}}
+{{end}}

@@ -1,0 +1,43 @@
+{{define "page"}}
+<h1>Paket</h1>
+<div class="card">
+<form method="post" action="/admin/packages">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="action" value="create">
+  <div class="row">
+    <div class="field"><label>Kode</label><input name="code" required placeholder="HS-1D"></div>
+    <div class="field"><label>Nama</label><input name="name" required></div>
+    <div class="field"><label>Tipe</label>
+      <select name="service_type"><option value="hotspot">hotspot</option><option value="pppoe">pppoe</option></select></div>
+    <div class="field"><label>Harga</label><input name="price_idr" inputmode="numeric" required></div>
+    <div class="field"><label>Durasi hari (hotspot)</label><input name="duration_days" inputmode="numeric"></div>
+    <div class="field"><label>Periode bulan (pppoe)</label><input name="billing_period_months" inputmode="numeric"></div>
+    <div class="field"><label>Profil</label><input name="profile_name" placeholder="PPPoE-20M"></div>
+    <div class="field"><label>Rate-limit</label><input name="rate_limit" placeholder="5M/10M"></div>
+    <div class="field"><label>Captive</label><input type="checkbox" name="available_on_captive" value="1"></div>
+  </div>
+  <button class="btn primary" type="submit">Buat paket</button>
+</form>
+</div>
+<table>
+<thead><tr><th>Kode</th><th>Nama</th><th>Tipe</th><th>Harga</th><th>Profil</th><th>Rate-limit</th><th>Captive</th><th>Aksi</th></tr></thead>
+<tbody>
+{{range .Packages}}
+<tr>
+  <td>{{.Code}}</td><td>{{.Name}}</td><td>{{.ServiceType}}</td><td>{{rupiah .PriceIDR}}</td>
+  <td>{{.ProfileName}}</td><td class="mono">{{.RateLimit}}</td>
+  <td>{{if .AvailableOnCaptive}}ya{{else}}-{{end}}</td>
+  <td>
+    <a class="btn" href="/admin/burst?package_id={{.ID}}">Hitung burst</a>
+    <form method="post" action="/admin/packages" class="inline">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="hidden" name="action" value="deactivate">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <button class="btn danger" type="submit">Deactivate</button>
+    </form>
+  </td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

@@ -1,0 +1,10 @@
+{{define "page"}}
+<h1>Login Admin</h1>
+<div class="card form-card">
+  <form method="post" action="/admin/login">
+    <div class="field"><label for="u">Username</label><input id="u" name="username" required autocomplete="username"></div>
+    <div class="field"><label for="p">Password</label><input id="p" name="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn primary" type="submit">Masuk</button>
+  </form>
+</div>
+{{end}}

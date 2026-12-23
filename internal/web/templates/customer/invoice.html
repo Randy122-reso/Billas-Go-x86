@@ -1,0 +1,24 @@
+{{define "page"}}
+<h1>Invoice {{.Invoice.InvoiceNumber}}</h1>
+<div class="card">
+  <div class="field"><label>Periode</label><div>{{.PeriodHuman}}</div></div>
+  <div class="field"><label>Base</label><div>{{rupiah .Invoice.BaseAmount}}</div></div>
+  {{if .Invoice.UniqueCode}}<div class="field"><label>Kode unik</label><div>{{.Invoice.UniqueCode}}</div></div>{{end}}
+  <div class="field"><label>Payable</label><div class="big">{{.PayableHuman}}</div></div>
+  <div class="field"><label>Status</label><div><span class="badge">{{.Invoice.Status}}</span></div></div>
+  {{if eq .Invoice.Status "unpaid"}}
+  <form method="post" action="/portal/pay/{{.Invoice.ID}}">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <div class="field"><label>Metode</label>
+      <select name="provider">
+        <option value="">QRIS statis (default)</option>
+        <option value="midtrans">Midtrans</option>
+        <option value="xendit">Xendit</option>
+        <option value="duitku">Duitku</option>
+        <option value="tripay">Tripay</option>
+      </select></div>
+    <button class="btn primary" type="submit">Bayar</button>
+  </form>
+  {{end}}
+</div>
+{{end}}

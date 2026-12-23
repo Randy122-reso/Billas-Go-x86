@@ -1,0 +1,13 @@
+{{define "page"}}
+<h1>Voucher WiFi {{.Brand}}</h1>
+<div class="card voucher">
+  {{if .ShownBefore}}
+    <div class="flash warn">Password sudah ditampilkan sebelumnya. Hubungi admin bila lupa.</div>
+  {{else}}
+    <div class="flash ok">Simpan password ini — hanya ditampilkan sekali.</div>
+  {{end}}
+  <div class="field"><label>Username</label><div class="mono big">{{.Username}}</div></div>
+  <div class="field"><label>Password</label><div class="mono big">{{if .Password}}{{.Password}}{{else}}••••••••{{end}}</div></div>
+  <div class="field"><label>Aktif sampai</label><div>{{.ExpiresHuman}}</div></div>
+</div>
+{{end}}

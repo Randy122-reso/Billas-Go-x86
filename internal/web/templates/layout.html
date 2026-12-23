@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} — Billas</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="header">
+  <div class="container header-inner">
+    <a class="brand" href="/">
+      <img src="/img/logo.png" alt="logo" width="28" height="28" onerror="this.style.display='none'">
+      <span>{{if .Brand}}{{.Brand}}{{else}}Billas{{end}}</span>
+    </a>
+    {{template "admin_menu" .}}
+  </div>
+</header>
+<main class="container">
+{{if .Flash}}<div class="flash {{.Flash.kind}}">{{.Flash.msg}}</div>{{end}}
+{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{template "page" .}}
+</main>
+<footer class="footer">
+  <div class="container">R.NET WIFI — Billas Go X86 Edition Terpadu</div>
+</footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

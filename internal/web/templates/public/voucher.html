@@ -1,0 +1,14 @@
+{{define "page"}}
+<h1>Voucher Hotspot</h1>
+<div class="card voucher">
+  {{if .ShownBefore}}
+    <div class="flash warn">Password sudah pernah ditampilkan. Simpan password sebelumnya, atau hubungi admin.</div>
+  {{else}}
+    <div class="flash ok">Simpan password ini sekarang — ditampilkan sekali.</div>
+  {{end}}
+  <div class="field"><label>Username</label><div class="mono big">{{.Username}}</div></div>
+  <div class="field"><label>Password</label><div class="mono big">{{if .Password}}{{.Password}}{{else}}••••••••{{end}}</div></div>
+  <div class="field"><label>Aktif sampai</label><div>{{.ExpiresHuman}}</div></div>
+  <div class="countdown" data-expires="{{.ExpiresAt}}">countdown…</div>
+</div>
+{{end}}

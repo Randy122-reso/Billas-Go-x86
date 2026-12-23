@@ -1,0 +1,14 @@
+{
+  "// komentar": "Varian serve config untuk node MikroTik §17.7.4: backend menunjuk IP veth container app, bukan nama service Compose.",
+  "Serve": {
+    "https": {
+      "443": {
+        "handler": "proxy",
+        "backend": "http://172.29.18.2:8080"
+      }
+    }
+  },
+  "Webhook": {
+    "AllowedURLs": []
+  }
+}

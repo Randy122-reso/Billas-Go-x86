@@ -1,0 +1,45 @@
+{{define "page"}}
+<h1>Antrean Rekonsiliasi QRIS</h1>
+<h2>Claim menunggu verifikasi</h2>
+<table>
+<thead><tr><th>ID</th><th>Customer</th><th>Invoice</th><th>Nominal</th><th>Paid at</th><th>Aksi</th></tr></thead>
+<tbody>
+{{range .Claims}}
+<tr><td>{{.ID}}</td><td>{{if .CustomerID}}{{.CustomerID}}{{else}}-{{end}}</td>
+<td>{{if .InvoiceID}}{{.InvoiceID}}{{else}}-{{end}}</td>
+<td>{{rupiah .Amount}}</td><td>{{if .PaidAt}}{{.PaidAt}}{{else}}-{{end}}</td>
+<td>
+  <form method="post" action="/admin/qris-reconciliation/{{.ID}}/confirm" class="inline">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <button class="btn primary" type="submit">Konfirmasi (cocok BRImerchant)</button>
+  </form>
+  <form method="post" action="/admin/qris-reconciliation/{{.ID}}/reject" class="inline">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <button class="btn danger" type="submit">Tolak</button>
+  </form>
+</td></tr>
+{{end}}
+</tbody>
+</table>
+<h2>Unmatched</h2>
+<table>
+<thead><tr><th>ID</th><th>Nominal</th><th>Paid at</th><th>Referensi</th></tr></thead>
+<tbody>
+{{range .Unmatched}}
+<tr><td>{{.ID}}</td><td>{{rupiah .Amount}}</td><td>{{if .PaidAt}}{{.PaidAt}}{{else}}-{{end}}</td><td class="mono">{{.Reference}}</td></tr>
+{{end}}
+</tbody>
+</table>
+<h2>Catat pembayaran tanpa claim</h2>
+<div class="card">
+<form method="post" action="/admin/qris-reconciliation/unmatched">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="row">
+    <div class="field"><label>Nominal</label><input name="amount" inputmode="numeric" required></div>
+    <div class="field"><label>Paid at</label><input name="paid_at" placeholder="YYYY-MM-DD HH:MM:SS"></div>
+    <div class="field"><label>Referensi</label><input name="reference"></div>
+  </div>
+  <button class="btn primary" type="submit">Catat unmatched</button>
+</form>
+</div>
+{{end}}

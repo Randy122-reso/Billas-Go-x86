@@ -1,0 +1,20 @@
+{{define "page"}}
+<h1>Analitik</h1>
+<div class="cards">
+  <div class="card"><div class="label">Hari ini</div><div class="big">{{rupiah .Summary.RevenueToday}}</div></div>
+  <div class="card"><div class="label">7 hari</div><div class="big">{{rupiah .Summary.Revenue7Days}}</div></div>
+  <div class="card"><div class="label">30 hari</div><div class="big">{{rupiah .Summary.Revenue30Days}}</div></div>
+  <div class="card"><div class="label">Pelanggan aktif</div><div>{{.Summary.CustomersActive}}</div></div>
+  <div class="card"><div class="label">Claim pending</div><div>{{.Summary.ClaimsPending}}</div></div>
+</div>
+<h2>Export CSV</h2>
+<div class="card">
+<form method="get" action="/admin/analytics/export.csv">
+  <div class="row">
+    <div class="field"><label>Dari</label><input type="date" name="from" value="{{.From}}"></div>
+    <div class="field"><label>Sampai</label><input type="date" name="to" value="{{.To}}"></div>
+  </div>
+  <button class="btn primary" type="submit">Unduh CSV</button>
+</form>
+</div>
+{{end}}

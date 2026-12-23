@@ -1,0 +1,62 @@
+name: build-push
+
+# CI native amd64 §8.1/§17.6.3: tanpa emulasi QEMU, go test -race native,
+# verifikasi GOARCH=amd64 + GOAMD64=v1, push image GHCR pada tag.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.4"
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test ./...
+      - name: go test -race
+        run: go test -race ./internal/...
+      - name: build amd64 dan cek arsitektur
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 \
+            go build -trimpath -ldflags="-s -w" -o billas ./cmd/billas
+          go version -m billas | grep -E "GOARCH=amd64" || { echo "GOARCH bukan amd64"; exit 1; }
+          go version -m billas | grep -E "GOAMD64=v1" || { echo "GOAMD64 bukan v1"; exit 1; }
+
+  docker:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: build dan push image amd64
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.ref_name }}-amd64
+            ghcr.io/${{ github.repository }}:${{ github.ref_name }}-amd64-alpine
+          build-args: |
+            ZEROTIER_VERSION=1.14.2
+      - name: verifikasi arsitektur image
+        run: |
+          docker buildx imagetools inspect ghcr.io/${{ github.repository }}:${{ github.ref_name }}-amd64 | grep -E "Platform.*linux/amd64" || { echo "platform bukan amd64"; exit 1; }
