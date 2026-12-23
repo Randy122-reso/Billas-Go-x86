@@ -1,0 +1,29 @@
+# Secret lokal — tidak pernah masuk repo
+.env
+.env.production
+*.env.local
+
+# Database dan backup lokal
+*.db
+*.db-wal
+*.db-shm
+/data/
+/dist/
+
+# Build artifact
+bin/
+billas
+billas-v*-linux-amd64.tar
+*.tar
+SHA256SUMS
+
+# OS dan editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Log dan hasil test lokal
+*.log
+coverage.out
