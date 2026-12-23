@@ -24,10 +24,16 @@
 </table>
 <h2>Unmatched</h2>
 <table>
-<thead><tr><th>ID</th><th>Nominal</th><th>Paid at</th><th>Referensi</th></tr></thead>
+<thead><tr><th>ID</th><th>Customer</th><th>Invoice</th><th>Nominal</th><th>Paid at</th><th>Referensi</th><th>Aksi</th></tr></thead>
 <tbody>
 {{range .Unmatched}}
-<tr><td>{{.ID}}</td><td>{{rupiah .Amount}}</td><td>{{if .PaidAt}}{{.PaidAt}}{{else}}-{{end}}</td><td class="mono">{{.Reference}}</td></tr>
+<tr><td>{{.ID}}</td><td>{{if .CustomerID}}{{.CustomerID}}{{else}}-{{end}}</td><td>{{if .InvoiceID}}{{.InvoiceID}}{{else}}-{{end}}</td><td>{{rupiah .Amount}}</td><td>{{if .PaidAt}}{{.PaidAt}}{{else}}-{{end}}</td><td class="mono">{{.Reference}}</td>
+<td>
+  <form method="post" action="/admin/qris-reconciliation/{{.ID}}/reject" class="inline">
+    <input type="hidden" name="_csrf" value="{{$csrf}}">
+    <button class="btn danger" type="submit">Tolak</button>
+  </form>
+</td></tr>
 {{end}}
 </tbody>
 </table>

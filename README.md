@@ -15,7 +15,7 @@
 | Stack | Go 1.23 stdlib, SQLite `modernc.org/sqlite` (pure Go), `html/template` + `embed.FS` |
 | Dependensi | hanya 3: sqlite pure Go, `golang.org/x/crypto`, `skip2/go-qrcode` |
 | Rencana | [Billas-Go-V1-1-X86-Edition-...-Rem.md](Billas-Go-V1-1-X86-Edition-Terpadu-Rencana-Pengembangan-Aplikasi-Terpadu-1-App-Billing-BurstCalc-Rem.md) — status implementasi per bab ditandai di dokumen |
-| Status uji | `go build`, `go vet`, `go test`, `go test -race` lulus di sandbox linux/amd64 (69 fungsi test — termasuk tertest penuh Modul 6-7 fase 13; verifikasi bagian 14 Alur Inti dan bagian 15 UI: 25 halaman ter-render utuh lewat handler nyata, menu admin flag-gated, CSRF escape — koreksi UI §15 tercatat di Changelog). Smoke CHR/bare metal dan spike ZeroTier **belum diuji** (butuh perangkat) |
+| Status uji | `go build`, `go vet`, `go test`, `go test -race` lulus di sandbox linux/amd64 (**73 fungsi test** — tertest penuh Modul 6-7 fase 13, alur §14 termasuk claim/konfirmasi/tolak + isolir/reaktivasi + kode tetap anti-tabrakan, bagian 15 UI: 25 halaman ter-render utuh lewat handler nyata, menu admin flag-gated, CSRF escape; audit pasca-push menutup 2 bug: `customerTx` tanpa `SELECT`, tolak `unmatched` no-op — lihat Changelog). Size binary amd64: 12,8 MB. Smoke CHR/bare metal dan spike ZeroTier **belum diuji** (butuh perangkat) |
 
 ## Modul
 

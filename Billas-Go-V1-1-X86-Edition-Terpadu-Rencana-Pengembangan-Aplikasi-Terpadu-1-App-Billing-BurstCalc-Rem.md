@@ -1735,7 +1735,7 @@ Aturan route:
 
 ## 14. Alur Inti v1.1
 
-> **Status implementasi v1.1.0:** SELESAI (kode): webhook pipeline idempotent, cron 8 task dengan job_state, retry claim atomik+backoff, simulator masuk pipeline sama, batch rekonsiliasi. Terverifikasi 23 Desember 2026: seluruh alur §14.1–14.11 ada di kode dan ter-test (63 fungsi test hijau — build, vet, test, race); sisa hanya eksekusi di perangkat nyata.
+> **Status implementasi v1.1.0:** SELESAI (kode): webhook pipeline idempotent, cron 8 task dengan job_state, retry claim atomik+backoff, simulator masuk pipeline sama, batch rekonsiliasi. Terverifikasi 23 Desember 2026: seluruh alur §14.1–14.11 ada di kode dan ter-test (63 fungsi test hijau — build, vet, test, race); sisa hanya eksekusi di perangkat nyata. **Koreksi v1.1.0 pasca-push (23 Desember 2026, audit checklist rilis):** alur claim→konfirmasi/tolak (§14.6) dan isolir cron→reaktivasi (§14.2-4) ternyata belum punya test langsung — ditutup dengan 4 test baru (total 73 fungsi) dan 2 cacat diperbaiki: `customerTx` tanpa awalan `SELECT` (crash "syntax error near id" pada jalur konfirmasi claim/mark-paid/reaktivasi/batch) dan tolak claim `unmatched` yang no-op diam-diam — kini tolak berlaku untuk `claim`+`unmatched` dengan error jelas `ErrClaimNotPending`, plus tombol Tolak di tabel Unmatched halaman rekonsiliasi (lihat Changelog "Koreksi kode + audit pasca-push").
 
 
 ### 14.1 Voucher hotspot, tempo kalender
@@ -2519,7 +2519,7 @@ ZeroTier tidak masuk opsi masa depan ini. Menggabung ZeroTier ke container app d
 
 ## 18. Testing Checklist v1.1
 
-> **Status implementasi v1.1.0:** 18.1-18.2 SELESAI di sandbox: unit domain (periode/garansi/QRIS/burst/password/crypto, backup VACUUM INTO dibuka ulang utuh + CleanupOld jaga 7 berkas), integration (webhook idempotent+mismatch, migrate idempotent, kontrak route, rate limit, security header, apply 403 CIDR tepercaya dengan sesi admin sah, dispatch simulator Modul 6 + API tester Modul 7 SSRF-safe dan mask, production guard Modul 6-7). 18.3 smoke perangkat dan 18.4 ukur size/RAM ⬜ butuh CHR/PC x86 nyata.
+> **Status implementasi v1.1.0:** 18.1-18.2 SELESAI di sandbox: unit domain (periode/garansi/QRIS/burst/password/crypto, backup VACUUM INTO dibuka ulang utuh + CleanupOld jaga 7 berkas), integration (webhook idempotent+mismatch, migrate idempotent, kontrak route, rate limit, security header, apply 403 CIDR tepercaya dengan sesi admin sah, dispatch simulator Modul 6 + API tester Modul 7 SSRF-safe dan mask, production guard Modul 6-7), plus audit pasca-push 23 Desember 2026: alur claim→konfirmasi/tolak, isolir cron→reaktivasi, dan kode tetap anti-tabrakan kini tertest langsung (**73 fungsi test** hijau — build/vet/test/race; lihat Changelog "Koreksi kode + audit pasca-push"). 18.3 smoke perangkat dan 18.4 ukur size/RAM ⬜ butuh CHR/PC x86 nyata (size binary linux/amd64 terukur di sandbox: 12,8 MB dengan `-trimpath -ldflags "-s -w"`, GOAMD64=v1, CGO_ENABLED=0).
 
 
 Test adalah syarat rilis, bukan pelengkap. Setiap aturan normatif Bab 12 wajib punya test. `go test ./...` dan `go test -race ./...` wajib lulus di CI native amd64.
@@ -2886,16 +2886,16 @@ settings.update, cron.run, backup.create
 - [ ] Router default API terbukti, user `billing-api` address terbatas
 - [ ] Gateway production 1 provider transaksi kecil nyata lulus
 - [ ] Payload QRIS benar, QR 150015 ter-scan, pembayaran kecil muncul di BRImerchant
-- [ ] Kode tetap pelanggan uji assign tanpa tabrakan, claim dan konfirmasi lulus
+- [x] Kode tetap pelanggan uji assign tanpa tabrakan, claim dan konfirmasi lulus — tertest sandbox 23 Des 2026 (audit pasca-push): tabrakan payable ditolak bukan digeser, kandidat terkecil, idempotent, karantina dihormati; claim nominal persis → konfirmasi → lunas 1 kali + tempo maju + reaktivasi enable/kick + audit 1 kali; tolak nominal salah bekerja (bug tolak `unmatched` no-op diperbaiki); uji data pelanggan nyata saat deploy ⬜
 - [ ] Captive portal SSID uji sampai login hotspot lulus
-- [ ] Cron scheduler jalan 1 siklus, isolir dan reaktivasi pelanggan uji lulus
+- [x] Cron scheduler jalan 1 siklus, isolir dan reaktivasi pelanggan uji lulus — `IsolirDue` + `reaktivasiJikaIsolirTx` tertest sandbox 23 Des 2026 (lewat tempo+tenggang, garansi skip, run kedua no-op, disable/kick diantrekan; bayar → enable/kick + audit `isolir.release`); siklus cron di perangkat dengan RouterOS nyata ⬜
 - [x] BurstCalc contoh normatif (rumus §12.9) benar di test; preset/journal/export/import tertest; apply dummy lab ⬜ butuh router lab
 - [x] Apply dari IP di luar BURST_APPLY_TRUSTED_CIDRS menjawab 403 tertest di sandbox (sesi admin sah; kontrol: IP tepercaya lewat ke CSRF) — bukti hostname publik asli di perangkat ⬜
 - [ ] WireGuard handshake data seluler, login admin dan Winbox tembus
 - [ ] Spike ZeroTier §17.8.5 tertulis, status UI sesuai hasil sebenarnya
 - [ ] Container test mati dan tidak `start-on-boot`
 - [x] Backup VACUUM INTO tertest di sandbox: berkas backup dibuka ulang utuh (23 tabel + data + user_version + audit backup.create), CleanupOld menjaga minimal 7 berkas — drill restore di perangkat ⬜
-- [ ] Ukur size dan RAM tercatat, target §0.5 dibandingkan apa adanya
+- [ ] Ukur size dan RAM tercatat, target §0.5 dibandingkan apa adanya — size binary linux/amd64 terukur di sandbox: **12,8 MB** (build `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 -trimpath -ldflags "-s -w"`, 23 Des 2026); RAM nyata dan image docker ⬜ perangkat/CI (target §0.5 wajib ukur nyata di CHR/PC, bukan estimasi)
 - [x] README operasional dan SOP BRImerchant selesai (docs di repo)
 
 ---

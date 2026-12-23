@@ -170,6 +170,34 @@ Suite: `go build ./...`, `go vet ./...`, `go test ./...`, `go test -race ./...` 
 test hijau di sandbox linux/amd64 (Go 1.23.4). Setelah ini testing dihentikan sesuai
 permintaan; sisa pekerjaan hanya di perangkat nyata (lihat "Belum terbukti").
 
+### Koreksi kode + audit pasca-push — claim/konfirmasi dan isolir/reaktivasi (23 Desember 2026)
+
+Audit checklist rilis (Lampiran C) pasca-push `3207de9` menemukan dua alur inti yang belum
+punya test langsung dan dua cacat nyata di jalur yang tidak tertutup test. Semua diperbaiki
+dan ditutup test; suite kembali hijau penuh (vet, test, race).
+
+- **Test baru (4)** — `TestIsolirDueCron` (isolir hanya pelanggan lewat tempo+tenggang tanpa
+  garansi aktif, run kedua tidak mengisolir ulang, job disable/kick diantrekan),
+  `TestClaimKonfirmasiReaktivasi` (claim nominal persis → konfirmasi admin → lunas 1 kali,
+  tempo maju ke period_end, pelanggan reaktivasi dengan job enable/kick + audit
+  `qris_claim.confirm` 1 kali, konfirmasi kedua tanpa efek),
+  `TestClaimTolakNominalTidakCocok` (nominal salah → `unmatched` → tolak → invoice tetap
+  unpaid, tolak/konfirmasi ulang error tanpa efek dobel),
+  `TestQrisFixedAssignTanpaTabrakan` (kode diminta yang payable-nya dipakai ditolak bukan
+  digeser, kandidat terkecil, assign ulang idempotent, payable karantina dihormati).
+- **Diperbaiki — `customerTx` tanpa awalan `SELECT`** (`domain/invoice.go`): query rusak
+  membuat setiap transaksi yang memanggil reaktivasi/konfirmasi claim/mark-paid admin gagal
+  dengan "syntax error near id" saat runtime — tidak tertangkap sebelumnya karena alur ini
+  belum tertest langsung.
+- **Diperbaiki — tolak claim `unmatched` no-op diam-diam** (`store/repo_payment.go`,
+  `domain/reconciliation.go`, template rekonsiliasi): `RejectClaimTx` hanya menyentuh status
+  `claim`, padahal §4.8 mewajibkan konfirmasi nominal salah ditolak. Kini tolak berlaku
+  untuk `claim` dan `unmatched`, mengembalikan false bila status bukan keduanya (service
+  menjawab error jelas `ErrClaimNotPending`, bukan menulis audit tanpa efek), dan tabel
+  Unmatched di halaman rekonsiliasi diberi kolom customer/invoice + tombol Tolak.
+- Karena `confirmed_by` ber-FK ke `users`, fixture test kini membuat user admin sungguhan.
+- Total suite: **73 fungsi test** hijau (build, vet, test, race) di sandbox linux/amd64.
+
 ### Belum terbukti (jujur §5-14)
 
 - Smoke §18.3 di CHR/bare metal x86_64, ukur size/RAM §18.4, spike ZeroTier §17.8.5,

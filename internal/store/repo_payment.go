@@ -573,11 +573,18 @@ func ConfirmClaimTx(ctx context.Context, tx *sql.Tx, id int64, adminID int64) (b
 	return n == 1, nil
 }
 
-func RejectClaimTx(ctx context.Context, tx *sql.Tx, id int64, adminID int64) error {
-	_, err := tx.ExecContext(ctx,
-		"UPDATE manual_qris_payments SET status='rejected', confirmed_by=?, confirmed_at=?, updated_at=? WHERE id=? AND status='claim'",
+// RejectClaimTx menolak claim berstatus 'claim' atau 'unmatched' (nominal salah
+// wajib ditolak §4.8/§12.5-7). Mengembalikan false jika status bukan keduanya —
+// pemanggil wajib error, bukan diam-diam menulis audit tanpa efek.
+func RejectClaimTx(ctx context.Context, tx *sql.Tx, id int64, adminID int64) (bool, error) {
+	res, err := tx.ExecContext(ctx,
+		"UPDATE manual_qris_payments SET status='rejected', confirmed_by=?, confirmed_at=?, updated_at=? WHERE id=? AND status IN ('claim','unmatched')",
 		adminID, clockNow(), clockNow(), id)
-	return err
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n == 1, nil
 }
 
 func InsertManualQrisTx(ctx context.Context, tx *sql.Tx, m *ManualQrisPayment) (int64, error) {

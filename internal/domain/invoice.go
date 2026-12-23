@@ -209,7 +209,7 @@ func reaktivasiJikaIsolirTx(ctx context.Context, tx *sql.Tx, customerID int64, i
 }
 
 func customerTx(ctx context.Context, tx *sql.Tx, id int64) (*store.Customer, error) {
-	row := tx.QueryRowContext(ctx, store.CustomerCols+" FROM customers WHERE id=?", id)
+	row := tx.QueryRowContext(ctx, "SELECT "+store.CustomerCols+" FROM customers WHERE id=?", id)
 	return store.ScanCustomer(row)
 }
 

@@ -96,6 +96,7 @@ func JsonObj(v any) string { return jsonObj(v) }
 // Error kontrak domain §12.5.
 var (
 	ErrInvoiceNotUnpaid   = errors.New("invoice sudah tidak unpaid (konfirmasi kedua tidak memajukan tempo)")
+	ErrClaimNotPending    = errors.New("claim sudah diproses (konfirmasi/tolak) atau tidak dalam status claim")
 	ErrAmountMismatch     = errors.New("nominal tidak cocok")
 	ErrUnknownReference   = errors.New("referensi tidak dikenal")
 	ErrNotSupported       = errors.New("kemampuan tidak didukung provider ini")

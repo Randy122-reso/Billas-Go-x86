@@ -255,7 +255,7 @@ func (s *ReconciliationService) ConfirmClaim(ctx context.Context, claimID, admin
 			return err
 		}
 		if !ok {
-			return ErrInvoiceNotUnpaid // konfirmasi kedua: tidak ada efek kedua
+			return ErrClaimNotPending // konfirmasi kedua / claim bukan status claim: tidak ada efek
 		}
 		m, err := store.GetManualQrisTx(ctx, tx, claimID)
 		if err != nil || m == nil {
@@ -287,11 +287,17 @@ func (s *ReconciliationService) ConfirmClaim(ctx context.Context, claimID, admin
 	})
 }
 
-// RejectClaim tolak claim nominal tidak cocok (konfirmasi nominal salah wajib ditolak).
+// RejectClaim tolak claim: berlaku untuk claim nominal persis maupun claim
+// nominal salah (unmatched) — konfirmasi nominal salah wajib ditolak (§4.8).
+// Claim yang sudah diproses ditolak dengan error, bukan diam-diam tanpa efek.
 func (s *ReconciliationService) RejectClaim(ctx context.Context, claimID, adminID int64, ip string) error {
 	return s.db.WithTx(ctx, func(tx *sql.Tx) error {
-		if err := store.RejectClaimTx(ctx, tx, claimID, adminID); err != nil {
+		ok, err := store.RejectClaimTx(ctx, tx, claimID, adminID)
+		if err != nil {
 			return err
+		}
+		if !ok {
+			return ErrClaimNotPending
 		}
 		return store.InsertAuditTx(ctx, tx, store.AuditEntry{
 			ActorType: "admin", ActorID: adminID, Action: ActionQrisClaimReject,
