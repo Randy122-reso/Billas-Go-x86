@@ -24,6 +24,7 @@ var settingsKeysResmi = map[string]bool{
 	"features.burstcalc":                  true,
 	"features.burst_apply":                true,
 	"features.zerotier_remote_test":       true,
+	"features.nodara":                     true,
 	"qris.fixed_code_enabled":             true,
 	"qris.claim_enabled":                  true,
 	"site.brand_name":                     true,
@@ -124,6 +125,11 @@ func (r *Resolver) QRISUniqueEnabled() bool {
 // remote test di UI. Boot tidak pernah gagal hanya karena sidecar test mati.
 func (r *Resolver) ZerotierTestEnabled() bool {
 	return r.settingBool("features.zerotier_remote_test", "FEATURE_ZEROTIER_REMOTE_TEST", r.cfg.FeatureZerotierRemoteTest, true)
+}
+
+// NodaraEnabled aktif: env FEATURE_NODARA atau settings features.nodara (Modul 11 §13).
+func (r *Resolver) NodaraEnabled() bool {
+	return r.settingBool("features.nodara", "FEATURE_NODARA", r.cfg.Nodara.FeatureEnabled, true)
 }
 
 // StoreSetting menyimpan satu key settings (dipakai handler settings).

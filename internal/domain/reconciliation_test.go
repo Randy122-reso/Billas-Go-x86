@@ -110,8 +110,8 @@ func TestIsolirDueCron(t *testing.T) {
 		}
 		return id
 	}
-	idLewat := buat("LEWAT1", "lewat1", &lampau, nil)      // lewat tempo+tenggang
-	idTengg := buat("TENGG1", "tengg1", &tenggang, nil)    // masih tenggang
+	idLewat := buat("LEWAT1", "lewat1", &lampau, nil)        // lewat tempo+tenggang
+	idTengg := buat("TENGG1", "tengg1", &tenggang, nil)      // masih tenggang
 	idGaransi := buat("GARAN1", "garan1", &lampau, &hariIni) // garansi aktif
 	tanpaPPP := &store.Customer{CustomerCode: "NOPPP1", FullName: "NoPPP", PackageID: &pid,
 		Status: "active", PaidUntil: &lampau, RouterID: &rtrID} // tanpa PPPoE username

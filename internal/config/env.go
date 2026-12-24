@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -18,7 +19,7 @@ import (
 
 // Version identitas build. Diisi via -ldflags saat rilis.
 var (
-	Version = "v1.1.0"
+	Version = "v1.2.0"
 	Commit  = "dev"
 )
 
@@ -100,6 +101,9 @@ type Config struct {
 	AdminLANURL               string
 	AdminWireguardURL         string
 	AdminZerotierURL          string
+
+	// Modul 11 Nodara (semua env NODARA_*, §10)
+	Nodara NodaraConfig
 
 	// Cron
 	CronEnabled                 bool
@@ -226,6 +230,19 @@ func seconds(key string, def time.Duration) time.Duration {
 	return d
 }
 
+// floatEnv membaca env float64; nilai kosong atau invalid kembali ke default.
+func floatEnv(key string, def float64) float64 {
+	v := str(key)
+	if v == "" {
+		return def
+	}
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil {
+		return def
+	}
+	return f
+}
+
 func splitList(v string) []string {
 	parts := strings.Split(v, ",")
 	out := make([]string, 0, len(parts))
@@ -311,6 +328,9 @@ func Load() *Config {
 	c.AdminWireguardURL = str("ADMIN_WIREGUARD_URL")
 	c.AdminZerotierURL = str("ADMIN_ZEROTIER_URL")
 
+	// Modul 11 Nodara
+	c.Nodara = loadNodara()
+
 	// Cron
 	c.CronEnabled = boolean("CRON_ENABLED", true)
 	c.CronToken = str("CRON_TOKEN")
@@ -395,6 +415,50 @@ func Load() *Config {
 func validDurationStr(v string) bool {
 	_, err := time.ParseDuration(v)
 	return err == nil
+}
+
+// validHTTPURL true bila URL terisi dan skemanya http/https (SSRF Nodara §16).
+func validHTTPURL(v string) bool {
+	u, err := url.Parse(strings.TrimSpace(v))
+	return err == nil && u != nil && (u.Scheme == "http" || u.Scheme == "https")
+}
+
+// loadNodara membaca blok env Modul 11 Nodara (§10). Secret kanal/OLT hanya
+// hidup di env NODARA_SECRET_*; database hanya menyimpan secret_ref.
+func loadNodara() NodaraConfig {
+	var n NodaraConfig
+	n.FeatureEnabled = boolean("FEATURE_NODARA", true)
+	n.FeatureNotify = boolean("FEATURE_NODARA_NOTIFY", false)
+	n.FeatureOLT = boolean("FEATURE_NODARA_OLT", false)
+	n.PollActiveSeconds = integer("NODARA_POLL_ACTIVE_SECONDS", 5)
+	n.PollSecretSeconds = integer("NODARA_POLL_SECRET_SECONDS", 300)
+	n.PollTimeoutSeconds = integer("NODARA_POLL_TIMEOUT_SECONDS", 4)
+	n.RedMinCustomers = integer("NODARA_RED_MIN_CUSTOMERS", 3)
+	n.RedOfflinePercent = integer("NODARA_RED_OFFLINE_PERCENT", 75)
+	n.RedBurstSeconds = integer("NODARA_RED_BURST_SECONDS", 60)
+	n.RedHoldSeconds = integer("NODARA_RED_HOLD_SECONDS", 30)
+	n.MassOutagePercent = integer("NODARA_MASS_OUTAGE_PERCENT", 80)
+	n.NotifyCooldownSeconds = integer("NODARA_NOTIFY_COOLDOWN_SECONDS", 900)
+	n.WilayahRadiusMeters = floatEnv("NODARA_WILAYAH_RADIUS_METERS", 300)
+	n.SuffixRadiusMeters = floatEnv("NODARA_SUFFIX_RADIUS_METERS", 30)
+	n.CenterLat = floatEnv("NODARA_CENTER_LAT", -5.45)
+	n.CenterLng = floatEnv("NODARA_CENTER_LNG", 105.27)
+	n.CenterZoom = integer("NODARA_CENTER_ZOOM", 13)
+	n.TileURL = strDef("NODARA_TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+	n.TileAttribution = strDef("NODARA_TILE_ATTRIBUTION", "© OpenStreetMap contributors")
+	n.TileSatelliteURL = strDef("NODARA_TILE_SATELLITE_URL", "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}")
+	n.TileSatelliteAttribution = strDef("NODARA_TILE_SATELLITE_ATTRIBUTION", "Esri, Maxar, Earthstar Geographics")
+	n.Geocoder = strDef("NODARA_GEOCODER", "nominatim")
+	n.GeocoderURL = strDef("NODARA_GEOCODER_URL", "https://nominatim.openstreetmap.org")
+	n.GeocoderUserAgent = strDef("NODARA_GEOCODER_USER_AGENT", "Billas-Nodara/1.2 (admin@example.id)")
+	n.EventRetentionDays = integer("NODARA_EVENT_RETENTION_DAYS", 180)
+	n.SecretTelegram = str("NODARA_SECRET_TELEGRAM")
+	n.SecretWebhook = str("NODARA_SECRET_WEBHOOK")
+	n.SecretSMTP = str("NODARA_SECRET_SMTP")
+	n.SecretWhatsApp = str("NODARA_SECRET_WHATSAPP")
+	n.SecretNtfy = str("NODARA_SECRET_NTFY")
+	n.SecretOLTSNMP = str("NODARA_SECRET_OLT_SNMP")
+	return n
 }
 
 // Validate menjalankan seluruh aturan §10. Mengembalikan error boot dengan nama env.
@@ -565,6 +629,11 @@ func (c *Config) Validate() error {
 		}
 	}
 
+	// Modul 11 Nodara
+	if err := c.Nodara.Validate(); err != nil {
+		return err
+	}
+
 	// Mode provider
 	for k, v := range map[string]string{
 		"TRIPAY_MODE":   c.TripayMode,
@@ -644,4 +713,131 @@ func randomHex(n int) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(b), nil
+}
+
+// NodaraConfig menyimpan seluruh env Modul 11 Nodara (§10 blok NODARA_*).
+// Secret kanal notifikasi dan community SNMP OLT hanya diisi dari env
+// NODARA_SECRET_*; database menyimpan secret_ref, tidak pernah nilainya.
+type NodaraConfig struct {
+	FeatureEnabled           bool    // FEATURE_NODARA, default true
+	FeatureNotify            bool    // FEATURE_NODARA_NOTIFY, default false
+	FeatureOLT               bool    // FEATURE_NODARA_OLT, default false
+	PollActiveSeconds        int     // NODARA_POLL_ACTIVE_SECONDS, default 5
+	PollSecretSeconds        int     // NODARA_POLL_SECRET_SECONDS, default 300
+	PollTimeoutSeconds       int     // NODARA_POLL_TIMEOUT_SECONDS, default 4
+	RedMinCustomers          int     // NODARA_RED_MIN_CUSTOMERS, default 3
+	RedOfflinePercent        int     // NODARA_RED_OFFLINE_PERCENT, default 75
+	RedBurstSeconds          int     // NODARA_RED_BURST_SECONDS, default 60
+	RedHoldSeconds           int     // NODARA_RED_HOLD_SECONDS, default 30
+	MassOutagePercent        int     // NODARA_MASS_OUTAGE_PERCENT, default 80
+	NotifyCooldownSeconds    int     // NODARA_NOTIFY_COOLDOWN_SECONDS, default 900
+	WilayahRadiusMeters      float64 // NODARA_WILAYAH_RADIUS_METERS, default 300
+	SuffixRadiusMeters       float64 // NODARA_SUFFIX_RADIUS_METERS, default 30
+	CenterLat                float64 // NODARA_CENTER_LAT, default -5.45
+	CenterLng                float64 // NODARA_CENTER_LNG, default 105.27
+	CenterZoom               int     // NODARA_CENTER_ZOOM, default 13
+	TileURL                  string  // NODARA_TILE_URL
+	TileAttribution          string  // NODARA_TILE_ATTRIBUTION
+	TileSatelliteURL         string  // NODARA_TILE_SATELLITE_URL
+	TileSatelliteAttribution string  // NODARA_TILE_SATELLITE_ATTRIBUTION
+	Geocoder                 string  // NODARA_GEOCODER: nominatim|manual|none
+	GeocoderURL              string  // NODARA_GEOCODER_URL
+	GeocoderUserAgent        string  // NODARA_GEOCODER_USER_AGENT
+	EventRetentionDays       int     // NODARA_EVENT_RETENTION_DAYS, default 180
+	SecretTelegram           string  // NODARA_SECRET_TELEGRAM (token bot)
+	SecretWebhook            string  // NODARA_SECRET_WEBHOOK (kunci HMAC webhook)
+	SecretSMTP               string  // NODARA_SECRET_SMTP (host:port:username:password)
+	SecretWhatsApp           string  // NODARA_SECRET_WHATSAPP (token gateway)
+	SecretNtfy               string  // NODARA_SECRET_NTFY (token opsional)
+	SecretOLTSNMP            string  // NODARA_SECRET_OLT_SNMP (community SNMP)
+}
+
+// Validate memeriksa blok env Modul 11 Nodara. Pola pesan mengikuti §10:
+// menyebut nama env, Bahasa Indonesia.
+func (n *NodaraConfig) Validate() error {
+	if n.PollActiveSeconds < 1 {
+		return fmt.Errorf("NODARA_POLL_ACTIVE_SECONDS wajib >= 1, dapat %d", n.PollActiveSeconds)
+	}
+	if n.PollSecretSeconds < 1 {
+		return fmt.Errorf("NODARA_POLL_SECRET_SECONDS wajib >= 1, dapat %d", n.PollSecretSeconds)
+	}
+	if n.PollTimeoutSeconds < 1 {
+		return fmt.Errorf("NODARA_POLL_TIMEOUT_SECONDS wajib >= 1, dapat %d", n.PollTimeoutSeconds)
+	}
+	if n.RedMinCustomers < 1 {
+		return fmt.Errorf("NODARA_RED_MIN_CUSTOMERS wajib >= 1, dapat %d", n.RedMinCustomers)
+	}
+	if n.RedOfflinePercent < 1 || n.RedOfflinePercent > 100 {
+		return fmt.Errorf("NODARA_RED_OFFLINE_PERCENT wajib 1-100, dapat %d", n.RedOfflinePercent)
+	}
+	if n.RedBurstSeconds < 1 {
+		return fmt.Errorf("NODARA_RED_BURST_SECONDS wajib >= 1, dapat %d", n.RedBurstSeconds)
+	}
+	if n.RedHoldSeconds < 0 {
+		return fmt.Errorf("NODARA_RED_HOLD_SECONDS wajib >= 0, dapat %d", n.RedHoldSeconds)
+	}
+	if n.MassOutagePercent < 1 || n.MassOutagePercent > 100 {
+		return fmt.Errorf("NODARA_MASS_OUTAGE_PERCENT wajib 1-100, dapat %d", n.MassOutagePercent)
+	}
+	if n.NotifyCooldownSeconds < 0 {
+		return fmt.Errorf("NODARA_NOTIFY_COOLDOWN_SECONDS wajib >= 0, dapat %d", n.NotifyCooldownSeconds)
+	}
+	if n.WilayahRadiusMeters <= 0 {
+		return fmt.Errorf("NODARA_WILAYAH_RADIUS_METERS wajib > 0, dapat %v", n.WilayahRadiusMeters)
+	}
+	if n.SuffixRadiusMeters <= 0 {
+		return fmt.Errorf("NODARA_SUFFIX_RADIUS_METERS wajib > 0, dapat %v", n.SuffixRadiusMeters)
+	}
+	if n.CenterZoom < 1 || n.CenterZoom > 19 {
+		return fmt.Errorf("NODARA_CENTER_ZOOM wajib 1-19, dapat %d", n.CenterZoom)
+	}
+	if n.CenterLat < -90 || n.CenterLat > 90 {
+		return fmt.Errorf("NODARA_CENTER_LAT wajib -90..90, dapat %v", n.CenterLat)
+	}
+	if n.CenterLng < -180 || n.CenterLng > 180 {
+		return fmt.Errorf("NODARA_CENTER_LNG wajib -180..180, dapat %v", n.CenterLng)
+	}
+	switch n.Geocoder {
+	case "nominatim", "manual", "none":
+	default:
+		return fmt.Errorf("NODARA_GEOCODER hanya nominatim|manual|none, dapat %q", n.Geocoder)
+	}
+	if n.EventRetentionDays < 1 {
+		return fmt.Errorf("NODARA_EVENT_RETENTION_DAYS wajib >= 1, dapat %d", n.EventRetentionDays)
+	}
+	// URL tiles/geocoder boleh kosong (berarti pakai default), tapi jika
+	// diisi harus skema http/https (SSRF Nodara §16).
+	for _, u := range []struct{ nama, nilai string }{
+		{"NODARA_TILE_URL", n.TileURL},
+		{"NODARA_TILE_SATELLITE_URL", n.TileSatelliteURL},
+		{"NODARA_GEOCODER_URL", n.GeocoderURL},
+	} {
+		if u.nilai != "" && !validHTTPURL(u.nilai) {
+			return fmt.Errorf("%s wajib URL skema http/https, dapat %q", u.nama, u.nilai)
+		}
+	}
+	return nil
+}
+
+// SecretByName merujuk nama env NODARA_SECRET_* yang sudah ter-load untuk
+// resolver secret_ref kanal notifikasi dan sumber OLT. Mengembalikan nilai
+// ter-load dan true bila ref dikenal; ref tidak dikenal mengembalikan false.
+// Nama env dicocokkan case-insensitive agar resolver boleh mengirim
+// "nodara_secret_telegram" maupun "NODARA_SECRET_TELEGRAM".
+func (n *NodaraConfig) SecretByName(ref string) (string, bool) {
+	switch strings.ToUpper(strings.TrimSpace(ref)) {
+	case "NODARA_SECRET_TELEGRAM":
+		return n.SecretTelegram, true
+	case "NODARA_SECRET_WEBHOOK":
+		return n.SecretWebhook, true
+	case "NODARA_SECRET_SMTP":
+		return n.SecretSMTP, true
+	case "NODARA_SECRET_WHATSAPP":
+		return n.SecretWhatsApp, true
+	case "NODARA_SECRET_NTFY":
+		return n.SecretNtfy, true
+	case "NODARA_SECRET_OLT_SNMP":
+		return n.SecretOLTSNMP, true
+	}
+	return "", false
 }
