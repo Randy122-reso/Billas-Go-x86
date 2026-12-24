@@ -68,7 +68,7 @@
 /container/mounts/add list=billas-mounts src=disk2/billas-data dst=/data
 /container/mounts/add list=zerotier-mounts src=disk2/billas/zerotier-data dst=/var/lib/zerotier-one
 
-/container/add file=disk2/billas-v1.1.0-linux-amd64.tar interface=veth-billas \
+/container/add file=disk2/billas-v1.2.0-linux-amd64.tar interface=veth-billas \
   root-dir=disk2/billas-root tmpdir=disk2/tmp envlist=billas-env \
   mounts=billas-mounts logging=yes start-on-boot=yes \
   memory-high=128MiB memory-max=192MiB swap-max=0 comment=billas

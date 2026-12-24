@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    image: ghcr.io/randy122-reso/billas-go:v1.1.0-amd64
+    image: ghcr.io/randy122-reso/billas-go:v1.2.0-amd64
     platform: linux/amd64
     container_name: billas
     restart: unless-stopped

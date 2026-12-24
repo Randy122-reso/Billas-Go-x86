@@ -3,6 +3,78 @@
 Semua perubahan perilaku uang, route/JSON, skema, env, batas RAM/CPU, status ZeroTier,
 dan daftar CIDR tepercaya contoh dicatat di sini (wajib §23.4).
 
+## v1.2.0 — 24 Desember 2026 (X86 Edition Terpadu + Modul 11 Nodara)
+
+Rilis kedua: Modul 11 Nodara lengkap (monitoring PPPoE, topologi, peta GPS, deteksi ODP
+diduga down, notifikasi multi-kanal, OLT SNMP/file) mengikuti dokumen rencana v1.2.
+Binary sekarang 11 subcommand, skema 33 tabel, 102 method-route.
+
+### Diterapkan (kode + test)
+
+- **Skema v3**: 10 tabel baru `nodara_*` (nodes, events, discovered_secrets, olt_sources,
+  onu_status, sync_runs, notification_channels, notification_outbox, geocode_cache,
+  maintenance_windows) + kolom monitoring pada `routers` dan `customers` (v2) + `users.role`
+  diperluas `('admin','viewer')` via rebuild tabel idempotent (`user_version=3`,
+  tertest upgrade v1→v2→v3 tanpa kehilangan data).
+- **Poller**: per router `monitor_enabled=1`, `/ppp/active/print` tiap 5 dtk dan
+  `/ppp/secret/print` tiap 300 dtk lewat `internal/rosapi`, kredensial monitor terpisah
+  (fallback API billing + peringatan UI), anti tumpang tindih per router, timeout 4 dtk,
+  retry 5/10/30 dtk, polling gagal tidak mengubah status siapa pun.
+- **Mesin status §12.10**: fungsi murni di `internal/nodara` (hijau/kuning/kuning_tua/merah/abu,
+  ambang merah min 3 pelanggan + 75% + burst 60 dtk + hold 30 dtk), agregasi induk dari
+  SELURUH pelanggan eligible di bawahnya, gangguan massal >=80% dengan penekanan notifikasi
+  node, baseline tanpa badai event setelah boot/sync putus > 10 menit, isolir keluar
+  denominator dengan event beralasan isolir.
+- **Topologi & peta**: node OLT-PON-ODC-ODP berinduk ketat (test menolak induk terbalik),
+  kode tampil unik per router+tipe, peta Leaflet (jalan/satelit, cluster ODP kotak,
+  pelanggan lingkaran, panel pelanggan + assign massal + perawatan), mentitik klik/GPS/paste
+  dengan usulan wilayah waris 300 m dan suffix A..Z/AA radius 30 m, geocoder Nominatim
+  cache 5 desimal + 1 req/dtk (provider `manual`/`none` tersedia).
+- **Notifikasi**: outbox atomik (`ClaimDueOutbox`), dedup key `node-down/node-up/router-down`,
+  cooldown per kanal+node dari outbox terakhir terkirim, jendela perawatan menahan notifikasi,
+  kanal Telegram/webhook (header `X-Billas-Signature: sha256=<hmac>`)/email SMTP
+  STARTTLS-TLS/WhatsApp gateway/ntfy, secret hanya dari env `NODARA_SECRET_*` via
+  `secret_ref`, timeout kirim 10 dtk, retry backoff lalu expired, kegagalan 1 kanal tidak
+  menahan kanal lain.
+- **OLT**: provider SNMP (`gosnmp`, profil vendor OID + test fixture walk) dan import file
+  CSV/JSON (`nodara-import-onu` + endpoint upload), pencocokan serial → MAC → ikatan manual,
+  ONU tak cocok tersimpan sebagai temuan tanpa membuat pelanggan, label kepastian normatif
+  (`Diduga down dari PPPoE`, `ONU LOS serentak…`, `ONU online, cek router pelanggan`,
+  `ONU dying gasp…`), circuit breaker pelindung, daya optik di bawah ambang = peringatan.
+- **HTTP**: 29 route Modul 11 baru (total 102) — 7 halaman admin (dashboard, map, topology,
+  nodes, unmapped, events, integrations), snapshot JSON A.3b, SSE delta (`text/event-stream`,
+  `no-store`, `X-Accel-Buffering: no`, heartbeat `: ping` 25 dtk, write deadline dimatikan
+  per koneksi, maks 5 koneksi per sesi → ke-6 menjawab 429), titik/assign/nodes/channels/
+  maintenance/olt-sync/import/export. Flag `FEATURE_NODARA=false` membuat semua route
+  Modul 11 menjawab 403 dan menu disembunyikan; toggle settings `features.nodara` tersedia.
+- **Peran viewer**: `users.role='viewer'` hanya lolos GET Modul 11 dan logout; route tulis
+  dan export CSV menjawab 403; snapshot/JSON viewer tanpa kontak, alamat, IP sesi, paket,
+  tempo, saldo. Migrasi v3 rebuild `users` idempotent (test upgrade v1→v3).
+- **Import/export CSV**: header wajib `pppoe_username`, kolom lapangan opsional, tolak per
+  baris (username tak dikenal, ODP tak dikenal, koordinat di luar rentang, kolom uang/identitas
+  diisi), baris sah dalam 1 transaksi, ringkasan valid/rejected/unchanged + laporan per baris;
+  export BOM UTF-8 + netralisasi formula (§12.8).
+- **CLI & cron**: 2 subcommand baru `nodara-import-onu` dan `nodara-rebuild-status`; `serve`
+  menjalankan poller + dispatcher; cron bertambah `nodara_notify` (dispatcher outbox tiap
+  1 menit) dan `nodara_purge_events` (retensi `NODARA_EVENT_RETENTION_DAYS`).
+- **Versi**: `billas version` kini `v1.2.0`; `.env.example` dilengkapi seluruh blok
+  `NODARA_*` §10; README diperbarui (modul 11, subcommand, struktur, keamanan viewer).
+
+### Koreksi kode selama pengembangan v1.2
+
+- Diff aktif 5 dtk tidak lagi menyentuh kolom secret (menghapus `secret_present` palsu);
+  keadaan secret hanya berubah pada tick secret 300 dtk.
+- `processPoll` menerima flag `withSecret` agar poll aktif dan poll secret punya batas jelas.
+- Rebuild migrasi v3 menonaktifkan `PRAGMA foreign_keys` hanya saat perlu dan menyalakan
+  kembali dalam semua jalur sukses/gagal.
+
+### Belum diuji (butuh perangkat/produksi)
+
+- SNMP walk OLT vendor nyata (profil OID dari fixture test, bukan perangkat lapangan).
+- Kirim notifikasi ke Telegram/WhatsApp/SMTP/ntfy gateway sungguhan (test memakai
+  httptest server lokal).
+- Smoke CHR/bare metal Modul 10 dan spike ZeroTier §17.8.5 (masih tunda dari v1.1).
+
 ## v1.1.0 — 23 Desember 2026 (X86 Edition Terpadu, implementasi inti)
 
 Rilis pertama implementasi: satu binary Go amd64 berisi billing + BurstCalc + remote admin,
