@@ -1,5 +1,6 @@
-// cmd/billas — binary tunggal dengan subcommand §0.4:
-// serve|migrate|healthcheck|version|admin-create|qris-inspect|qris-assign-fixed-codes|backup|cron-run
+// cmd/billas — binary tunggal dengan subcommand §2 (11 subcommand v1.2):
+// serve|migrate|healthcheck|version|admin-create|nodara-import-onu|nodara-rebuild-status|
+// qris-inspect|qris-assign-fixed-codes|backup|cron-run
 package main
 
 import (
@@ -48,6 +49,10 @@ func main() {
 		err = cmdQrisAssignFixedCodes()
 	case "backup":
 		err = cmdBackup()
+	case "nodara-import-onu":
+		err = cmdNodaraImportONU()
+	case "nodara-rebuild-status":
+		err = cmdNodaraRebuildStatus()
 	case "cron-run":
 		err = cmdCronRun()
 	default:
@@ -61,7 +66,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, `billas — Billas Go X86 Edition Terpadu v1.1
+	fmt.Fprintln(os.Stderr, `billas — Billas Go X86 Edition Terpadu v1.2
 Subcommand:
   serve                     jalankan HTTP server + worker + cron ticker
   migrate                   jalankan migrasi skema idempotent
@@ -71,6 +76,8 @@ Subcommand:
   qris-inspect              inspeksi QRIS_STATIC_PAYLOAD tanpa mencetak payload
   qris-assign-fixed-codes   assign kode tetap per pelanggan [--dry-run]
   backup                    backup database ke /data/backups/
+  nodara-import-onu         import file daftar ONU ke sumber OLT [--source-id N] <file>
+  nodara-rebuild-status     hitung ulang seluruh status node dari state pelanggan
   cron-run                  jalankan semua task cron yang due sekali`)
 }
 
@@ -94,19 +101,20 @@ func migrateIfNeeded(cfg *config.Config, db *store.DB) error {
 }
 
 // buildServices menyusun seluruh wiring manual (§8.1 dependency injection).
-func buildServices(cfg *config.Config) (*httpapi.Server, *store.DB, error) {
+// Service Nodara dikembalikan terpisah untuk poller serve dan CLI rebuild.
+func buildServices(cfg *config.Config) (*httpapi.Server, *store.DB, *domain.NodaraService, error) {
 	ctx := context.Background()
 	db, err := openStore(cfg)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if cfg.AutoMigrate {
 		if err := migrateIfNeeded(cfg, db); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 	}
 	if err := db.Migrate(ctx); err != nil && cfg.AutoMigrate {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	encKey, _ := decodeKey(cfg.EncryptionKey)
@@ -127,7 +135,7 @@ func buildServices(cfg *config.Config) (*httpapi.Server, *store.DB, error) {
 	}
 	providers, err := gateway.Build(gwDeps)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if cfg.QrisStaticEnabled {
 		providers["qris_static"] = &gateway.QRISStatic{Payload: cfg.QrisStaticPayload}
@@ -135,7 +143,7 @@ func buildServices(cfg *config.Config) (*httpapi.Server, *store.DB, error) {
 
 	render, err := web.New()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	sessions := session.NewManager(db)
 
@@ -154,6 +162,7 @@ func buildServices(cfg *config.Config) (*httpapi.Server, *store.DB, error) {
 	qrisFixed := domain.NewQrisFixedService(db, cfg.QrisFixedCodeMin, cfg.QrisFixedCodeMax, cfg.QrisFixedCodeQuarantineDays)
 	simulator := domain.NewSimulatorService(db, webhookSv, cfg.WebhookSimulatorMode, gwDeps)
 	apitester := domain.NewAPITesterService(db, gwDeps, cfg.APITesterMode, cfg.APITesterAllowedMethods, cfg.APITesterTimeoutSec, cfg.APITesterMaxBodyBytes)
+	nodaraSv := domain.NewNodaraService(db, cfg.Nodara, cfg.AppURL)
 
 	server := httpapi.NewServer(httpapi.Deps{
 		Cfg: cfg, Resolver: resolver, DB: db, Sessions: sessions, Render: render,
@@ -162,8 +171,9 @@ func buildServices(cfg *config.Config) (*httpapi.Server, *store.DB, error) {
 		Accounts: accounts, Captive: captive, Webhook: webhookSv,
 		Burst: burstSv, BurstApply: burstApply, Recon: recon, Analytics: analytics,
 		Backup: backup, QrisFixed: qrisFixed, Simulator: simulator, APITester: apitester,
+		Nodara: nodaraSv,
 	})
-	return server, db, nil
+	return server, db, nodaraSv, nil
 }
 
 func backupDirOf(cfg *config.Config) string {
@@ -181,7 +191,7 @@ func cmdServe() error {
 	if err := cfg.Validate(); err != nil {
 		return err
 	}
-	server, db, err := buildServices(cfg)
+	server, db, nodaraSv, err := buildServices(cfg)
 	if err != nil {
 		return err
 	}
@@ -195,6 +205,28 @@ func cmdServe() error {
 		encKey, _ := decodeKey(cfg.EncryptionKey)
 		worker := domain.NewWorker(db, cfg.RetryInterval, cfg.RetryMaxAttempts, cfg.RetryBackoffBase, encKey)
 		go worker.Run(ctx)
+	}
+
+	// Modul 11 Nodara: poller per router aktif dan dispatcher outbox notifikasi
+	// (§14.13.1). Dispatcher jalan tiap 30 detik bila notify aktif.
+	if nodaraSv != nil && cfg.Nodara.FeatureEnabled {
+		go nodaraSv.RunPoller(ctx)
+		if cfg.Nodara.FeatureNotify {
+			go func() {
+				ticker := time.NewTicker(30 * time.Second)
+				defer ticker.Stop()
+				for {
+					select {
+					case <-ctx.Done():
+						return
+					case <-ticker.C:
+						if _, err := nodaraSv.DispatchOutbox(ctx); err != nil {
+							fmt.Println("nodara dispatch:", err)
+						}
+					}
+				}
+			}()
+		}
 	}
 
 	// Cron ticker internal opsional default OFF (§6 alur cron).
@@ -453,12 +485,80 @@ func cmdBackup() error {
 	return nil
 }
 
+// cmdNodaraImportONU — CLI import file daftar ONU ke sumber OLT bertipe file
+// (§12.10): parse CSV/JSON, cocokkan serial/MAC, simpan tanpa membuat pelanggan.
+func cmdNodaraImportONU() error {
+	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		return err
+	}
+	sourceID := int64(0)
+	var path string
+	args := os.Args[2:]
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--source-id":
+			if i+1 < len(args) {
+				fmt.Sscanf(args[i+1], "%d", &sourceID)
+				i++
+			}
+		default:
+			path = args[i]
+		}
+	}
+	if path == "" {
+		return fmt.Errorf("file ONU (CSV/JSON) wajib; pakai --source-id N <file>")
+	}
+	if _, _, nodaraSv, err := buildServices(cfg); err != nil {
+		return err
+	} else if nodaraSv == nil {
+		return fmt.Errorf("service Nodara tidak tersedia")
+	} else {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		ctx := context.Background()
+		total, changed, rejected, err := nodaraSv.SyncOLTFile(ctx, sourceID, filepath.Base(path), data, 5<<20)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("ONU ditemukan %d, berubah %d, baris ditolak %d\n", total, changed, len(rejected))
+		for _, r := range rejected {
+			fmt.Printf("  baris %d: %s\n", r.Line, r.Message)
+		}
+	}
+	return nil
+}
+
+// cmdNodaraRebuildStatus — CLI hitung ulang seluruh status node dari state
+// pelanggan saat ini tanpa polling (pemulihan konsistensi cache status).
+func cmdNodaraRebuildStatus() error {
+	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		return err
+	}
+	_, _, nodaraSv, err := buildServices(cfg)
+	if err != nil {
+		return err
+	}
+	if nodaraSv == nil {
+		return fmt.Errorf("service Nodara tidak tersedia")
+	}
+	n, err := nodaraSv.RebuildAllStatus(context.Background())
+	if err != nil {
+		return err
+	}
+	fmt.Printf("status node dihitung ulang: %d node berubah\n", n)
+	return nil
+}
+
 func cmdCronRun() error {
 	cfg := config.Load()
 	if err := cfg.Validate(); err != nil {
 		return err
 	}
-	server, db, err := buildServices(cfg)
+	server, db, _, err := buildServices(cfg)
 	if err != nil {
 		return err
 	}
