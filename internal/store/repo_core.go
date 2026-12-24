@@ -13,6 +13,7 @@ type User struct {
 	Username     string
 	DisplayName  string
 	PasswordHash string
+	Role         string // admin|viewer (viewer hanya Modul 11 §13)
 	IsActive     bool
 	LastLoginAt  *string
 	CreatedAt    string
@@ -21,10 +22,14 @@ type User struct {
 
 func CreateUser(ctx context.Context, d *DB, u *User) (int64, error) {
 	now := clockNow()
+	role := u.Role
+	if role == "" {
+		role = "admin"
+	}
 	res, err := d.Write.ExecContext(ctx, `
-		INSERT INTO users(username, display_name, password_hash, is_active, created_at, updated_at)
-		VALUES(?, ?, ?, 1, ?, ?)`,
-		u.Username, u.DisplayName, u.PasswordHash, now, now)
+                INSERT INTO users(username, display_name, password_hash, role, is_active, created_at, updated_at)
+                VALUES(?, ?, ?, ?, 1, ?, ?)`,
+		u.Username, u.DisplayName, u.PasswordHash, role, now, now)
 	if err != nil {
 		return 0, err
 	}
@@ -34,9 +39,22 @@ func CreateUser(ctx context.Context, d *DB, u *User) (int64, error) {
 func UserByUsername(ctx context.Context, d *DB, username string) (*User, error) {
 	u := &User{}
 	err := d.Read.QueryRowContext(ctx, `
-		SELECT id, username, display_name, password_hash, is_active, last_login_at, created_at, updated_at
-		FROM users WHERE username = ?`, username).Scan(
-		&u.ID, &u.Username, &u.DisplayName, &u.PasswordHash, &u.IsActive, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt)
+                SELECT id, username, display_name, password_hash, role, is_active, last_login_at, created_at, updated_at
+                FROM users WHERE username = ?`, username).Scan(
+		&u.ID, &u.Username, &u.DisplayName, &u.PasswordHash, &u.Role, &u.IsActive, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return u, err
+}
+
+// UserByID 1 user per ID; role dibaca guard viewer Modul 11.
+func UserByID(ctx context.Context, d *DB, id int64) (*User, error) {
+	u := &User{}
+	err := d.Read.QueryRowContext(ctx, `
+                SELECT id, username, display_name, password_hash, role, is_active, last_login_at, created_at, updated_at
+                FROM users WHERE id = ?`, id).Scan(
+		&u.ID, &u.Username, &u.DisplayName, &u.PasswordHash, &u.Role, &u.IsActive, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -65,8 +83,8 @@ type Session struct {
 func CreateSession(ctx context.Context, d *DB, tokenHash, csrfHash, userType string, userID int64, expiresAt string) (int64, error) {
 	now := clockNow()
 	res, err := d.Write.ExecContext(ctx, `
-		INSERT INTO sessions(token_hash, user_type, user_id, csrf_hash, expires_at, created_at, last_seen_at)
-		VALUES(?, ?, ?, ?, ?, ?, ?)`,
+                INSERT INTO sessions(token_hash, user_type, user_id, csrf_hash, expires_at, created_at, last_seen_at)
+                VALUES(?, ?, ?, ?, ?, ?, ?)`,
 		tokenHash, userType, userID, csrfHash, expiresAt, now, now)
 	if err != nil {
 		return 0, err
@@ -77,8 +95,8 @@ func CreateSession(ctx context.Context, d *DB, tokenHash, csrfHash, userType str
 func SessionByTokenHash(ctx context.Context, d *DB, tokenHash string) (*Session, error) {
 	s := &Session{}
 	err := d.Read.QueryRowContext(ctx, `
-		SELECT id, token_hash, user_type, user_id, csrf_hash, expires_at, created_at, last_seen_at
-		FROM sessions WHERE token_hash = ?`, tokenHash).Scan(
+                SELECT id, token_hash, user_type, user_id, csrf_hash, expires_at, created_at, last_seen_at
+                FROM sessions WHERE token_hash = ?`, tokenHash).Scan(
 		&s.ID, &s.TokenHash, &s.UserType, &s.UserID, &s.CSRFHash, &s.ExpiresAt, &s.CreatedAt, &s.LastSeenAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -126,23 +144,23 @@ type AuditEntry struct {
 
 func InsertAudit(ctx context.Context, d *DB, e AuditEntry) error {
 	_, err := d.Write.ExecContext(ctx, `
-		INSERT INTO audit_trail(actor_type, actor_id, action, entity, entity_id, detail_json, ip_address, created_at)
-		VALUES(?, ?, ?, ?, ?, ?, ?, ?)`,
+                INSERT INTO audit_trail(actor_type, actor_id, action, entity, entity_id, detail_json, ip_address, created_at)
+                VALUES(?, ?, ?, ?, ?, ?, ?, ?)`,
 		e.ActorType, nullID(e.ActorID), e.Action, e.Entity, e.EntityID, e.DetailJSON, e.IPAddress, clockNow())
 	return err
 }
 
 func InsertAuditTx(ctx context.Context, tx *sql.Tx, e AuditEntry) error {
 	_, err := tx.ExecContext(ctx, `
-		INSERT INTO audit_trail(actor_type, actor_id, action, entity, entity_id, detail_json, ip_address, created_at)
-		VALUES(?, ?, ?, ?, ?, ?, ?, ?)`,
+                INSERT INTO audit_trail(actor_type, actor_id, action, entity, entity_id, detail_json, ip_address, created_at)
+                VALUES(?, ?, ?, ?, ?, ?, ?, ?)`,
 		e.ActorType, nullID(e.ActorID), e.Action, e.Entity, e.EntityID, e.DetailJSON, e.IPAddress, clockNow())
 	return err
 }
 
 func ListAudit(ctx context.Context, d *DB, action string, limit, offset int) ([]map[string]any, error) {
 	q := `SELECT id, actor_type, actor_id, action, entity, entity_id, detail_json, ip_address, created_at
-	      FROM audit_trail`
+              FROM audit_trail`
 	args := []any{}
 	if action != "" {
 		q += " WHERE action = ?"
@@ -166,8 +184,8 @@ func IncrementRateLimit(ctx context.Context, d *DB, bucketKey, windowStart strin
 	var count int64
 	err := d.WithTx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `
-			INSERT INTO rate_limits(bucket_key, window_start, count) VALUES(?, ?, 1)
-			ON CONFLICT(bucket_key, window_start) DO UPDATE SET count = count + 1`,
+                        INSERT INTO rate_limits(bucket_key, window_start, count) VALUES(?, ?, 1)
+                        ON CONFLICT(bucket_key, window_start) DO UPDATE SET count = count + 1`,
 			bucketKey, windowStart)
 		if err != nil {
 			return err
@@ -222,10 +240,10 @@ func ClaimJob(ctx context.Context, d *DB, task string, intervalSec int) (bool, e
 			return nil
 		}
 		_, err = tx.ExecContext(ctx, `
-			INSERT INTO job_state(task_name, last_started_at, last_status, next_run_at)
-			VALUES(?, ?, 'running', ?)
-			ON CONFLICT(task_name) DO UPDATE SET last_started_at = excluded.last_started_at,
-				last_status = 'running', next_run_at = excluded.next_run_at`,
+                        INSERT INTO job_state(task_name, last_started_at, last_status, next_run_at)
+                        VALUES(?, ?, 'running', ?)
+                        ON CONFLICT(task_name) DO UPDATE SET last_started_at = excluded.last_started_at,
+                                last_status = 'running', next_run_at = excluded.next_run_at`,
 			task, now, clockNowPlus(intervalSec))
 		return err
 	})
