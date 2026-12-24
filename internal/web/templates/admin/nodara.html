@@ -1,0 +1,60 @@
+{{define "page"}}
+<h1>Nodara — Monitoring Jaringan</h1>
+{{if .Summary.monitorWithoutCreds}}
+<div class="flash warn">{{.Summary.monitorWithoutCreds}} router dipantau tanpa kredensial monitor — polling memakai kredensial API billing (§12.10).</div>
+{{end}}
+{{if eq .Summary.sync "sync_lost"}}
+<div class="flash err">Sync putus sejak {{.Summary.pollAgeSeconds}} detik lalu — status lama dipertahankan, tidak ada badai offline.</div>
+{{else}}
+<div class="flash ok">Data {{.Summary.pollAgeSeconds}} detik lalu.</div>
+{{end}}
+
+<div class="row stat-row">
+  <div class="card stat"><div class="label">Pelanggan online</div><div class="big">{{.Summary.online}}<span class="muted">/{{.Summary.eligible}} eligible</span></div></div>
+  <div class="card stat"><div class="label">ODP hijau</div><div class="big">{{index .Summary.nodeColors "hijau"}}</div></div>
+  <div class="card stat warn"><div class="label">Kuning</div><div class="big">{{index .Summary.nodeColors "kuning"}} / {{index .Summary.nodeColors "kuning_tua"}}</div></div>
+  <div class="card stat err"><div class="label">Merah</div><div class="big">{{index .Summary.nodeColors "merah"}}</div></div>
+  <div class="card stat muted"><div class="label">Abu (belum ada data)</div><div class="big">{{index .Summary.nodeColors "abu"}}</div></div>
+</div>
+
+<div class="row">
+<div class="card grow">
+<h2>Perhatian — node merah tertinggi</h2>
+<table>
+<thead><tr><th>Kode</th><th>Wilayah</th><th>Eligible</th><th>Online</th><th>Offline</th><th>Sejak</th><th></th></tr></thead>
+<tbody>
+{{range .Summary.attention}}
+<tr class="row-err"><td class="mono">{{.DisplayCode}}</td><td>{{.Wilayah}}</td><td>{{.EligibleCount}}</td><td>{{.OnlineCount}}</td><td>{{.OfflineCount}}</td><td>{{.StatusSince}}</td>
+<td><a href="/admin/nodara/map?node={{.ID}}">Lihat peta</a></td></tr>
+{{else}}
+<tr><td colspan="7" class="muted">Tidak ada node merah.</td></tr>
+{{end}}
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="row">
+<div class="card grow">
+<h2>Belum terpetakan</h2>
+<p><a href="/admin/nodara/unmapped">Belum Terpetakan</a> —
+pelanggan tanpa ODP: <span class="badge">{{.Summary.unmappedODP}}</span>,
+tanpa titik: <span class="badge">{{.Summary.unmappedPoint}}</span>,
+secret temuan: <span class="badge">{{.Summary.discoveredPending}}</span></p>
+<p><a href="/admin/nodara/integrations">Kanal notifikasi</a> ({{if .Summary.notifyEnabled}}notify ON{{else}}notify OFF{{end}})
+· <a href="/admin/nodara/topology">Topologi</a> · <a href="/admin/nodara/events">Event</a></p>
+</div>
+</div>
+
+<h2>20 event terakhir</h2>
+<table>
+<thead><tr><th>Waktu</th><th>Tipe</th><th>Severity</th><th>Judul</th><th>Detail</th></tr></thead>
+<tbody>
+{{range .Summary.events}}
+<tr><td>{{.CreatedAt}}</td><td class="mono">{{.Type}}</td><td><span class="badge">{{.Severity}}</span></td><td>{{.Title}}</td><td class="muted">{{.Detail}}</td></tr>
+{{else}}
+<tr><td colspan="5" class="muted">Belum ada event.</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

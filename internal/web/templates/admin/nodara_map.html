@@ -1,0 +1,36 @@
+{{define "page"}}
+<h1>Nodara — Peta GPS</h1>
+{{if .Viewer}}<div class="flash warn">Mode viewer: peta dibaca saja.</div>{{end}}
+<div class="card">
+<form method="get" class="row" id="map-filters">
+  <div class="field"><label>Router</label><input name="router" id="f-router" inputmode="numeric" placeholder="semua"></div>
+  <div class="field"><label>Status</label>
+    <select name="status" id="f-status"><option value="">semua</option><option>hijau</option><option>kuning</option><option>kuning_tua</option><option>merah</option><option>abu</option></select></div>
+  <div class="field"><label>Wilayah</label><input name="wilayah" id="f-wilayah" placeholder="semua"></div>
+  <div class="field"><label>Hanya offline</label><input type="checkbox" id="f-offline"></div>
+</form>
+</div>
+<div class="map-wrap">
+  <div id="nodara-map" class="map"></div>
+  <aside id="map-panel" class="map-panel" hidden>
+    <div id="map-panel-body" class="map-panel-body"></div>
+    <button class="btn" id="map-panel-close" type="button">Tutup</button>
+  </aside>
+</div>
+<p class="muted">Halaman ini membutuhkan JavaScript (Leaflet). Tanpa JS, gunakan halaman node, event, dan belum terpetakan yang tetap terbaca.
+{{if not .HTTPS}}Mode mentitik GPS perlu HTTPS — klik peta dan paste koordinat tetap aktif.{{end}}</p>
+<link rel="stylesheet" href="/css/vendor/leaflet.css">
+<link rel="stylesheet" href="/css/vendor/MarkerCluster.css">
+<link rel="stylesheet" href="/css/vendor/MarkerCluster.Default.css">
+<script src="/js/vendor/leaflet.js"></script>
+<script src="/js/vendor/leaflet.markercluster.js"></script>
+<script>
+window.NODARA_TILE = {
+  centerLat: {{.Tile.CenterLat}}, centerLng: {{.Tile.CenterLng}}, zoom: {{.Tile.CenterZoom}},
+  url: {{.Tile.TileURL}}, attribution: {{.Tile.TileAttribution}},
+  satUrl: {{.Tile.TileSatelliteURL}}, satAttribution: {{.Tile.TileSatelliteAttribution}},
+  viewer: {{if .Viewer}}true{{else}}false{{end}}
+};
+</script>
+<script src="/js/nodara-map.js"></script>
+{{end}}

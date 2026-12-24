@@ -36,6 +36,7 @@ type Server struct {
 	qrisFixed  *domain.QrisFixedService
 	simulator  *domain.SimulatorService
 	apitester  *domain.APITesterService
+	nodara     *domain.NodaraService
 	encKeyRef  []byte
 	tunnel     support.TunnelSumber
 }
@@ -63,6 +64,7 @@ type Deps struct {
 	QrisFixed  *domain.QrisFixedService
 	Simulator  *domain.SimulatorService
 	APITester  *domain.APITesterService
+	Nodara     *domain.NodaraService
 }
 
 // NewServer membangun server dengan semua dependensi.
@@ -74,6 +76,7 @@ func NewServer(d Deps) *Server {
 		accounts: d.Accounts, captive: d.Captive, webhook: d.Webhook,
 		burst: d.Burst, burstApply: d.BurstApply, recon: d.Recon, analytics: d.Analytics,
 		backup: d.Backup, qrisFixed: d.QrisFixed, simulator: d.Simulator, apitester: d.APITester,
+		nodara: d.Nodara,
 		tunnel: support.TunnelSumber{CloudflaredCIDRs: []string{"172.29.18.3/32"}, TailscaleCIDRs: []string{"172.29.18.4/32", "100.64.0.0/10"}},
 	}
 	// Menu admin menyembunyikan Simulator/API Tester/BurstCalc saat flag OFF
@@ -85,6 +88,7 @@ func NewServer(d Deps) *Server {
 				Simulator: d.Resolver.SimulatorEnabled(),
 				APITester: d.Resolver.APITesterEnabled(),
 				BurstCalc: d.Resolver.BurstCalcEnabled(),
+				Nodara:    d.Resolver.NodaraEnabled(),
 			}
 		})
 	}
@@ -171,6 +175,37 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/api-tester/send", s.guard(s.flagAPITester(s.adminOnly(s.csrf(s.handleAPITesterSend)))))
 	mux.HandleFunc("GET /admin/api-tester/runs", s.guard(s.flagAPITester(s.adminOnly(s.handleAPITesterRuns))))
 
+	// ---- Modul 11 Nodara (flag-gated, viewer baca / admin tulis) ----
+	mux.HandleFunc("GET /admin/nodara", s.guard(s.flagNodara(s.nodaraView(s.handleNodaraDashboard))))
+	mux.HandleFunc("GET /admin/nodara/map", s.guard(s.flagNodara(s.nodaraView(s.handleNodaraMap))))
+	mux.HandleFunc("GET /admin/nodara/topology", s.guard(s.flagNodara(s.nodaraView(s.handleNodaraTopology))))
+	mux.HandleFunc("GET /admin/nodara/nodes", s.guard(s.flagNodara(s.nodaraView(s.handleNodaraNodes))))
+	mux.HandleFunc("GET /admin/nodara/unmapped", s.guard(s.flagNodara(s.nodaraView(s.handleNodaraUnmapped))))
+	mux.HandleFunc("GET /admin/nodara/events", s.guard(s.flagNodara(s.nodaraView(s.handleNodaraEvents))))
+	mux.HandleFunc("GET /admin/nodara/integrations", s.guard(s.flagNodara(s.nodaraView(s.handleNodaraIntegrations))))
+	mux.HandleFunc("GET /api/admin/nodara/summary", s.guard(s.flagNodara(s.nodaraView(api(s.handleNodaraSummary)))))
+	mux.HandleFunc("GET /api/admin/nodara/snapshot", s.guard(s.flagNodara(s.nodaraView(api(s.handleNodaraSnapshot)))))
+	mux.HandleFunc("GET /api/admin/nodara/stream", s.guard(s.flagNodara(s.nodaraView(s.handleNodaraStream))))
+	mux.HandleFunc("GET /api/admin/nodara/customers", s.guard(s.flagNodara(s.nodaraView(api(s.handleNodaraCustomers)))))
+	mux.HandleFunc("POST /api/admin/nodara/customers/{id}/point", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraCustomerPoint))))))
+	mux.HandleFunc("POST /api/admin/nodara/customers/{id}/assign", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraCustomerAssign))))))
+	mux.HandleFunc("POST /api/admin/nodara/nodes", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraNodesAction))))))
+	mux.HandleFunc("POST /api/admin/nodara/nodes/{id}/point", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraNodePoint))))))
+	mux.HandleFunc("POST /api/admin/nodara/assign", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraBulkAssign))))))
+	mux.HandleFunc("POST /api/admin/nodara/points/suggest-wilayah", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraSuggest))))))
+	mux.HandleFunc("GET /api/admin/nodara/events", s.guard(s.flagNodara(s.nodaraView(api(s.handleNodaraEventsJSON)))))
+	mux.HandleFunc("GET /api/admin/nodara/unmapped", s.guard(s.flagNodara(s.nodaraView(api(s.handleNodaraUnmappedJSON)))))
+	mux.HandleFunc("POST /api/admin/nodara/discovered/{id}", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraDiscovered))))))
+	mux.HandleFunc("POST /api/admin/nodara/import", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(s.handleNodaraImport)))))
+	mux.HandleFunc("GET /api/admin/nodara/export/customers.csv", s.guard(s.flagNodara(s.nodaraWrite(s.handleNodaraExportCustomers))))
+	mux.HandleFunc("GET /api/admin/nodara/export/nodes.csv", s.guard(s.flagNodara(s.nodaraWrite(s.handleNodaraExportNodes))))
+	mux.HandleFunc("GET /api/admin/nodara/channels", s.guard(s.flagNodara(s.nodaraView(api(s.handleNodaraChannels)))))
+	mux.HandleFunc("POST /api/admin/nodara/channels", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraChannelsAction))))))
+	mux.HandleFunc("POST /api/admin/nodara/channels/{id}/test", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraChannelTest))))))
+	mux.HandleFunc("GET /api/admin/nodara/maintenance", s.guard(s.flagNodara(s.nodaraView(api(s.handleNodaraMaintenanceList)))))
+	mux.HandleFunc("POST /api/admin/nodara/maintenance", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(api(s.handleNodaraMaintenanceAction))))))
+	mux.HandleFunc("POST /api/admin/nodara/olt/sync", s.guard(s.flagNodara(s.nodaraWrite(s.csrf(s.handleNodaraOLTSync)))))
+
 	// ---- Portal pelanggan ----
 	mux.HandleFunc("GET /portal/login", s.guard(s.handlePortalLoginForm))
 	mux.HandleFunc("POST /portal/login", s.guard(s.handlePortalLogin))
@@ -192,6 +227,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /js/wifi.js", s.static(web.StaticFS, "static/js/wifi.js", "text/javascript; charset=utf-8"))
 	mux.HandleFunc("GET /js/burst.js", s.static(web.StaticFS, "static/js/burst.js", "text/javascript; charset=utf-8"))
 	mux.HandleFunc("GET /js/api-tester.js", s.static(web.StaticFS, "static/js/api-tester.js", "text/javascript; charset=utf-8"))
+	mux.HandleFunc("GET /js/nodara-map.js", s.static(web.StaticFS, "static/js/nodara-map.js", "text/javascript; charset=utf-8"))
+	mux.HandleFunc("GET /js/nodara-topology.js", s.static(web.StaticFS, "static/js/nodara-topology.js", "text/javascript; charset=utf-8"))
+	mux.HandleFunc("GET /js/vendor/leaflet.js", s.static(web.StaticFS, "static/js/vendor/leaflet.js", "text/javascript; charset=utf-8"))
+	mux.HandleFunc("GET /js/vendor/leaflet.markercluster.js", s.static(web.StaticFS, "static/js/vendor/leaflet.markercluster.js", "text/javascript; charset=utf-8"))
+	mux.HandleFunc("GET /css/vendor/leaflet.css", s.static(web.StaticFS, "static/css/vendor/leaflet.css", "text/css; charset=utf-8"))
+	mux.HandleFunc("GET /css/vendor/MarkerCluster.css", s.static(web.StaticFS, "static/css/vendor/MarkerCluster.css", "text/css; charset=utf-8"))
+	mux.HandleFunc("GET /css/vendor/MarkerCluster.Default.css", s.static(web.StaticFS, "static/css/vendor/MarkerCluster.Default.css", "text/css; charset=utf-8"))
+	mux.HandleFunc("GET /css/vendor/images/marker-icon.png", s.static(web.StaticFS, "static/css/vendor/images/marker-icon.png", "image/png"))
+	mux.HandleFunc("GET /css/vendor/images/marker-icon-2x.png", s.static(web.StaticFS, "static/css/vendor/images/marker-icon-2x.png", "image/png"))
+	mux.HandleFunc("GET /css/vendor/images/marker-shadow.png", s.static(web.StaticFS, "static/css/vendor/images/marker-shadow.png", "image/png"))
+	mux.HandleFunc("GET /css/vendor/images/layers.png", s.static(web.StaticFS, "static/css/vendor/images/layers.png", "image/png"))
+	mux.HandleFunc("GET /css/vendor/images/layers-2x.png", s.static(web.StaticFS, "static/css/vendor/images/layers-2x.png", "image/png"))
 	mux.HandleFunc("GET /assets/rnet.png", s.static(web.StaticFS, "static/assets/rnet.png", "image/png"))
 	mux.HandleFunc("GET /img/logo.png", s.static(web.StaticFS, "static/img/logo.png", "image/png"))
 

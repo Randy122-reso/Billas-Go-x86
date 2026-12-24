@@ -10,6 +10,7 @@
   <a href="/admin/analytics">Analitik</a>
   <a href="/admin/reconciliation">Rekonsiliasi</a>
   <a href="/admin/qris-reconciliation">QRIS</a>
+  {{if .MenuFlags.Nodara}}<a href="/admin/nodara">Nodara</a>{{end}}
   {{if .MenuFlags.BurstCalc}}<a href="/admin/burst">BurstCalc</a>{{end}}
   {{if .MenuFlags.Simulator}}<a href="/admin/simulator">Simulator</a>{{end}}
   {{if .MenuFlags.APITester}}<a href="/admin/api-tester">API Tester</a>{{end}}

@@ -1,0 +1,18 @@
+{{define "page"}}
+<h1>Nodara — Topologi OLT-PON-ODC-ODP</h1>
+{{if .Viewer}}<div class="flash warn">Mode viewer: dibaca saja.</div>{{end}}
+<p class="muted">Pohon indentasi; node merah tertinggi terbuka otomatis. Warna dan hitungan diperbarui dari SSE tanpa reload.</p>
+<div id="topology" class="card topology">
+{{range .Nodes}}
+<div class="topo-row lvl-{{.Type}}" data-id="{{.ID}}" data-type="{{.Type}}" data-status="{{.Status}}">
+  <span class="badge badge-{{.Status}}">{{.Status}}</span>
+  <strong>{{.DisplayCode}}</strong> <span class="muted">{{.Name}}</span>
+  {{if .Wilayah}}<span class="muted">· {{.Wilayah}}{{if .Suffix}} {{.Suffix}}{{end}}</span>{{end}}
+  <span class="mono"> {{.OnlineCount}}/{{.EligibleCount}}</span>
+</div>
+{{else}}
+<p class="muted">Belum ada node aktif. Tambah lewat halaman <a href="/admin/nodara/nodes">Node</a>.</p>
+{{end}}
+</div>
+<script src="/js/nodara-topology.js"></script>
+{{end}}

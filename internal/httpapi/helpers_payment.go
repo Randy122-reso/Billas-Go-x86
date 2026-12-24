@@ -33,20 +33,22 @@ func mustReadBody(r *http.Request) []byte {
 // cronIntervals interval per task dari env (§10).
 func (s *Server) cronIntervals() map[string]int {
 	return map[string]int{
-		"invoices":         s.cfg.CronIntervalInvoices,
-		"isolir":           s.cfg.CronIntervalIsolir,
-		"vouchers":         s.cfg.CronIntervalVouchers,
-		"order_expire":     s.cfg.CronIntervalOrderExpire,
-		"invoice_expire":   s.cfg.CronIntervalInvoiceExpire,
-		"backup":           s.cfg.CronIntervalBackup,
-		"logs":             s.cfg.CronIntervalLogs,
-		"captive_sessions": s.cfg.CronIntervalCaptiveSessions,
+		"invoices":            s.cfg.CronIntervalInvoices,
+		"isolir":              s.cfg.CronIntervalIsolir,
+		"vouchers":            s.cfg.CronIntervalVouchers,
+		"order_expire":        s.cfg.CronIntervalOrderExpire,
+		"invoice_expire":      s.cfg.CronIntervalInvoiceExpire,
+		"backup":              s.cfg.CronIntervalBackup,
+		"logs":                s.cfg.CronIntervalLogs,
+		"captive_sessions":    s.cfg.CronIntervalCaptiveSessions,
+		"nodara_notify":       60,
+		"nodara_purge_events": 86400,
 	}
 }
 
 // cronDeps kumpulan service untuk RunAll.
 func (s *Server) cronDeps() domain.CronDeps {
-	return domain.CronDeps{
+	d := domain.CronDeps{
 		DB:               s.db,
 		Invoices:         s.invoices,
 		Vouchers:         s.vouchers,
@@ -57,6 +59,11 @@ func (s *Server) cronDeps() domain.CronDeps {
 		GraceIsolirDays:  s.cfg.CronGraceIsolirDays,
 		QrisFixedEnabled: s.resolver.FixedCodeEnabled() && s.cfg.PPPoEEnabled,
 	}
+	if s.nodara != nil {
+		d.NodaraDispatchFn = s.nodara.DispatchOutbox
+		d.NodaraPurgeFn = s.nodara.PurgeOldEvents
+	}
+	return d
 }
 
 // RunTaskOnce dipakai subcommand cron-run: menjalankan semua task due sekali.

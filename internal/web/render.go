@@ -30,6 +30,7 @@ type MenuFlags struct {
 	Simulator bool
 	APITester bool
 	BurstCalc bool
+	Nodara    bool
 }
 
 // MenuFlagsFunc membaca status flag per render; dipasang httpapi dari resolver
@@ -62,6 +63,18 @@ func funcMap() template.FuncMap {
 		"checked":       func(b bool) bool { return b },
 		"poster":        func(p any) bool { return p != nil },
 		"rnetInstruksi": func() string { return qris.PosterInstruction },
+		"derefF": func(p *float64) float64 {
+			if p == nil {
+				return 0
+			}
+			return *p
+		},
+		"derefI": func(p *int) int {
+			if p == nil {
+				return 0
+			}
+			return *p
+		},
 	}
 }
 
@@ -79,6 +92,9 @@ func New() (*Render, error) {
 		"admin/reconciliation.html", "admin/qris_reconciliation.html",
 		"admin/settings.html", "admin/burst.html", "admin/simulator.html",
 		"admin/api_tester.html",
+		"admin/nodara.html", "admin/nodara_map.html", "admin/nodara_topology.html",
+		"admin/nodara_nodes.html", "admin/nodara_unmapped.html",
+		"admin/nodara_events.html", "admin/nodara_integrations.html",
 	}
 	funcs := funcMap()
 	for _, page := range pages {

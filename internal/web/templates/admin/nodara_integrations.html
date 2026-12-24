@@ -1,0 +1,117 @@
+{{define "page"}}
+<h1>Nodara — Integrasi</h1>
+{{if .NotifyEnabled}}{{else}}<div class="flash warn">Nodara notify OFF — antrean terisi tapi tidak dikirim. Aktifkan lewat FEATURE_NODARA_NOTIFY.</div>{{end}}
+{{if .Viewer}}<div class="flash warn">Mode viewer: dibaca saja.</div>{{end}}
+
+{{if not .Viewer}}
+<div class="card">
+<h2>Kanal notifikasi</h2>
+<form method="post" action="/api/admin/nodara/channels">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="action" value="create">
+  <div class="row">
+    <div class="field"><label>Nama</label><input name="name" required></div>
+    <div class="field"><label>Tipe</label>
+      <select name="type" required><option>telegram</option><option>webhook</option><option>email</option><option>whatsapp</option><option>ntfy</option></select></div>
+    <div class="field"><label>Secret ref (env)</label><input name="secret_ref" placeholder="NODARA_SECRET_TELEGRAM" required></div>
+    <div class="field"><label>Min severity</label>
+      <select name="min_severity"><option>info</option><option>warning</option><option>critical</option></select></div>
+    <div class="field"><label>Config JSON</label><input name="config_json" placeholder='{"chat_id":"123"}' size="30"></div>
+  </div>
+  <button class="btn primary" type="submit">Buat kanal</button>
+  <p class="muted">Secret tidak pernah disimpan di database — hanya nama env yang dirujuk secret_ref (§12.10).</p>
+</form>
+</div>
+<div class="card">
+<h2>Import CSV titik &amp; mapping</h2>
+<form method="post" action="/api/admin/nodara/import" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="row">
+    <div class="field"><label>File CSV (maks 5 MB, header wajib pppoe_username)</label><input type="file" name="file" accept=".csv" required></div>
+    <button class="btn primary" type="submit">Import</button>
+  </div>
+</form>
+</div>
+<div class="card">
+<h2>Jendela perawatan</h2>
+<form method="post" action="/api/admin/nodara/maintenance">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="action" value="start">
+  <div class="row">
+    <div class="field"><label>Node ID</label><input name="node_id" inputmode="numeric" required></div>
+    <div class="field"><label>Alasan</label><input name="reason"></div>
+    <button class="btn" type="submit">Mulai (2 jam)</button>
+  </div>
+</form>
+<form method="post" action="/api/admin/nodara/maintenance">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="action" value="end">
+  <div class="row">
+    <div class="field"><label>ID jendela</label><input name="id" inputmode="numeric" required></div>
+    <button class="btn" type="submit">Akhiri</button>
+  </div>
+</form>
+</div>
+<div class="card">
+<h2>Sinkron OLT</h2>
+{{if .OLTEnabled}}
+<form method="post" action="/api/admin/nodara/olt/sync">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="row">
+    <div class="field"><label>Source ID</label><input name="source_id" inputmode="numeric" required></div>
+    <button class="btn primary" type="submit">Sinkron SNMP</button>
+  </div>
+</form>
+<form method="post" action="/api/admin/nodara/olt/sync" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="row">
+    <div class="field"><label>Source ID</label><input name="source_id" inputmode="numeric" required></div>
+    <div class="field"><label>File ONU (CSV/JSON)</label><input type="file" name="file" accept=".csv,.json"></div>
+    <button class="btn" type="submit">Import file ONU</button>
+  </div>
+</form>
+{{else}}<p class="muted">FEATURE_NODARA_OLT=false — sinkron OLT nonaktif.</p>{{end}}
+</div>
+<p><a href="/api/admin/nodara/export/customers.csv">Export pelanggan CSV</a> · <a href="/api/admin/nodara/export/nodes.csv">Export node CSV</a></p>
+{{end}}
+
+<h2>Kanal terdaftar</h2>
+<table>
+<thead><tr><th>ID</th><th>Nama</th><th>Tipe</th><th>Secret ref</th><th>Min sev</th><th>Aktif</th><th>Test terakhir</th></tr></thead>
+<tbody>
+{{range .Channels}}
+<tr><td>{{.ID}}</td><td>{{.Name}}</td><td class="mono">{{.Type}}</td><td class="mono">{{.SecretRef}}</td>
+<td>{{.MinSeverity}}</td><td>{{if eq .IsActive 1}}ya{{else}}tidak{{end}}</td>
+<td>{{if .LastTestAt}}{{.LastTestAt}}{{if .LastTestOK}}{{if eq (derefI .LastTestOK) 1}} ok{{else}} gagal{{end}}{{end}}{{else}}—{{end}}</td></tr>
+{{else}}
+<tr><td colspan="7" class="muted">Belum ada kanal.</td></tr>
+{{end}}
+</tbody>
+</table>
+
+<h2>Sumber OLT</h2>
+<table>
+<thead><tr><th>ID</th><th>Nama</th><th>Provider</th><th>Vendor</th><th>Host</th><th>Port</th><th>Aktif</th><th>Sinkron terakhir</th></tr></thead>
+<tbody>
+{{range .OLT}}
+<tr><td>{{.ID}}</td><td>{{.Name}}</td><td class="mono">{{.Provider}}</td><td>{{.VendorProfile}}</td>
+<td class="mono">{{.Host}}</td><td>{{.Port}}</td><td>{{if eq .IsActive 1}}ya{{else}}tidak{{end}}</td>
+<td>{{if .LastSyncAt}}{{.LastSyncAt}}{{else}}—{{end}}</td></tr>
+{{else}}
+<tr><td colspan="8" class="muted">Belum ada sumber OLT.</td></tr>
+{{end}}
+</tbody>
+</table>
+
+<h2>Jendela perawatan aktif</h2>
+<table>
+<thead><tr><th>ID</th><th>Node</th><th>Mulai</th><th>Selesai</th><th>Alasan</th></tr></thead>
+<tbody>
+{{range .Maintenance}}
+<tr><td>{{.ID}}</td><td>{{.NodeID}}</td><td>{{.StartsAt}}</td><td>{{.EndsAt}}</td><td class="muted">{{.Reason}}</td></tr>
+{{else}}
+<tr><td colspan="5" class="muted">Tidak ada jendela perawatan aktif.</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

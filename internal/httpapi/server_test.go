@@ -77,6 +77,7 @@ func testServer(t *testing.T) (*httptest.Server, *store.DB) {
 	qrisFixed := domain.NewQrisFixedService(db, 1, 999, 90)
 	sim := domain.NewSimulatorService(db, wh, "sign", gwDeps)
 	tester := domain.NewAPITesterService(db, gwDeps, "sandbox", []string{"GET", "POST", "DELETE"}, 10, 65536)
+	nodaraSv := domain.NewNodaraService(db, cfg.Nodara, cfg.AppURL)
 
 	srv := NewServer(Deps{
 		Cfg: cfg, Resolver: resolver, DB: db, Sessions: session.NewManager(db), Render: render,
@@ -85,6 +86,7 @@ func testServer(t *testing.T) (*httptest.Server, *store.DB) {
 		Accounts: accounts, Captive: captive, Webhook: wh,
 		Burst: burstSv, BurstApply: burstApply, Recon: recon, Analytics: analytics,
 		Backup: backup, QrisFixed: qrisFixed, Simulator: sim, APITester: tester,
+		Nodara: nodaraSv,
 	})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)

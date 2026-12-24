@@ -1,0 +1,69 @@
+{{define "page"}}
+<h1>Nodara — Belum Terpetakan</h1>
+{{if .Viewer}}<div class="flash warn">Mode viewer: dibaca saja.</div>{{end}}
+{{with .Queues}}
+<h2>1. Pelanggan aktif tanpa ODP <span class="badge">{{len .withoutODP}}</span></h2>
+<table>
+<thead><tr><th>ID</th><th>Kode</th><th>Nama</th><th>Username</th><th>Online</th></tr></thead>
+<tbody>
+{{range .withoutODP}}
+<tr><td>{{.id}}</td><td class="mono">{{.code}}</td><td>{{.name}}</td><td class="mono">{{.pppoeUsername}}</td><td>{{if .online}}ya{{else}}tidak{{end}}</td></tr>
+{{else}}
+<tr><td colspan="5" class="muted">Kosong.</td></tr>
+{{end}}
+</tbody>
+</table>
+
+<h2>2. Pelanggan / node tanpa titik <span class="badge">{{len .withoutPoint}} + {{len .nodesWithoutPoint}}</span></h2>
+<table>
+<thead><tr><th>Pelanggan</th><th>Kode</th><th>Username</th><th>ODP ID</th></tr></thead>
+<tbody>
+{{range .withoutPoint}}
+<tr><td>{{.id}}</td><td class="mono">{{.code}}</td><td class="mono">{{.pppoeUsername}}</td><td>{{.odpId}}</td></tr>
+{{else}}
+<tr><td colspan="4" class="muted">Kosong.</td></tr>
+{{end}}
+</tbody>
+</table>
+<h3>Node tanpa titik</h3>
+<table>
+<thead><tr><th>ID</th><th>Tipe</th><th>Kode tampil</th><th>Nama</th></tr></thead>
+<tbody>
+{{range .nodesWithoutPoint}}
+<tr><td>{{.id}}</td><td class="mono">{{.type}}</td><td class="mono">{{.displayCode}}</td><td>{{.name}}</td></tr>
+{{else}}
+<tr><td colspan="4" class="muted">Kosong.</td></tr>
+{{end}}
+</tbody>
+</table>
+
+<h2>3. Secret temuan dari router <span class="badge">{{len .discovered}}</span></h2>
+{{if not $.Viewer}}
+<div class="card">
+<form method="post" action="/api/admin/nodara/discovered/0" id="discovered-form">
+  <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+  <div class="row">
+    <div class="field"><label>ID temuan</label><input name="id_input" id="d-id" inputmode="numeric" required></div>
+    <div class="field"><label>Aksi</label>
+      <select name="action" id="d-action"><option value="link">link</option><option value="create_customer">create_customer</option><option value="ignore">ignore</option></select></div>
+    <div class="field"><label>Customer ID (link)</label><input name="customer_id" id="d-customer" inputmode="numeric"></div>
+    <button class="btn primary" type="submit" onclick="this.form.id_input.name='';this.form.action='action';return true;">Kirim</button>
+  </div>
+  <p class="muted">Form JS-free: gunakan endpoint manual di bawah bila perlu — link memasangkan temuan ke pelanggan yang sudah ada.</p>
+</form>
+</div>
+{{end}}
+<table>
+<thead><tr><th>ID</th><th>Router</th><th>Username</th><th>Profil</th><th>Disabled</th><th>Comment</th><th>Sejak</th></tr></thead>
+<tbody>
+{{range .discovered}}
+<tr><td>{{.id}}</td><td>{{.routerId}}</td><td class="mono">{{.pppoeUsername}}</td><td class="mono">{{.profile}}</td>
+<td>{{if .disabled}}ya{{else}}tidak{{end}}</td><td class="muted">{{.comment}}</td><td>{{.firstSeenAt}}</td></tr>
+{{else}}
+<tr><td colspan="7" class="muted">Tidak ada temuan.</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+<script src="/js/app.js"></script>
+{{end}}

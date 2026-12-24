@@ -1,0 +1,27 @@
+{{define "page"}}
+<h1>Nodara — Event</h1>
+<form method="get" class="row">
+  <div class="field"><label>Severity</label>
+    <select name="severity">
+      <option value="">semua</option>
+      <option value="critical" {{if eq .Severity "critical"}}selected{{end}}>critical</option>
+      <option value="warning" {{if eq .Severity "warning"}}selected{{end}}>warning</option>
+      <option value="info" {{if eq .Severity "info"}}selected{{end}}>info</option>
+    </select></div>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<table>
+<thead><tr><th>Waktu</th><th>Tipe</th><th>Severity</th><th>Router</th><th>Node</th><th>Pelanggan</th><th>Judul</th><th>Detail</th></tr></thead>
+<tbody>
+{{range .Events}}
+<tr><td>{{.CreatedAt}}</td><td class="mono">{{.Type}}</td><td><span class="badge">{{.Severity}}</span></td>
+<td>{{if .RouterID}}{{.RouterID}}{{else}}—{{end}}</td>
+<td>{{if .NodeID}}{{.NodeID}}{{else}}—{{end}}</td>
+<td>{{if .CustomerID}}{{.CustomerID}}{{else}}—{{end}}</td>
+<td>{{.Title}}</td><td class="muted">{{.Detail}}</td></tr>
+{{else}}
+<tr><td colspan="8" class="muted">Tidak ada event.</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
